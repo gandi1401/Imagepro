@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#10131c">
-<title>ImagePro Studio 5.3</title>
+<title>ImagePro Studio 5.4</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#10131c;color:#fff;font-family:Arial;overflow:hidden}
@@ -24,30 +24,31 @@ button:active,.tool.active{background:#7651d5}
 .toolbar{display:flex;gap:5px;padding:8px;background:#191e2c;overflow-x:auto;flex-shrink:0}
 .tool{min-width:62px;background:transparent;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:5px}
 .tool span{font-size:20px}
-.panel{display:none;background:#1c2232;padding:12px;max-height:34vh;overflow:auto;border-top:1px solid #343b4f}
+.panel{display:none;background:#1c2232;padding:12px;max-height:38vh;overflow:auto;border-top:1px solid #343b4f}
 .panel.show{display:block}
 .panel h3{font-size:14px;margin:0 0 10px}
 .row{display:flex;align-items:center;gap:8px;margin:9px 0;flex-wrap:wrap}
 .row label{font-size:12px;color:#b9c0d0;min-width:75px}
 .row input[type=range]{flex:1;min-width:80px;accent-color:#9b7aff}
 .row input[type=text],.row input[type=number],.row select{flex:1;min-width:0;background:#101521;color:white;border:1px solid #424b61;padding:9px;border-radius:8px}
-.row input[type=color]{width:40px;height:35px;border:0;background:none}
+.row input[type=color]{width:42px;height:36px;border:0;background:none;cursor:pointer}
 .primary{background:#7651d5}
 .small{font-size:11px;color:#aab1c1;line-height:1.5}
 #filePhoto,#fileOverlay,#fileBg{display:none}
+.toggle.active{background:#7651d5}
 @media(min-width:800px){
 .app{display:grid;grid-template-columns:1fr 85px}
 .workspace{grid-column:1;grid-row:1}
 .toolbar{grid-column:2;grid-row:1;flex-direction:column;overflow-y:auto}
 .tool{min-height:62px}
-.panel{grid-column:1/3;grid-row:2;max-height:220px}
+.panel{grid-column:1/3;grid-row:2;max-height:250px}
 }
 </style>
 </head>
 <body>
 
 <header class="top">
- <div class="brand">ImagePro <span>Studio 5.3</span></div>
+ <div class="brand">ImagePro <span>Studio 5.4</span></div>
  <div class="actions">
   <button onclick="undo()">↶</button>
   <button onclick="redo()">↷</button>
@@ -100,6 +101,7 @@ let cropMode=false,cropRect=null;
 let eraseSize=30,erasing=false;
 let pointers=new Map(),gesture=null;
 let history=[],historyIndex=-1;
+let lastErase=null;
 
 function saveHistory(){
  const state={
@@ -125,7 +127,7 @@ function restore(s){
  filterName=s.filterName;overlayOpacity=s.overlayOpacity;
  overlayScale=s.overlayScale;overlayX=s.overlayX;overlayY=s.overlayY;
  cropMode=s.cropMode;cropRect=s.cropRect?{...s.cropRect}:null;
- draw();
+ draw();syncTextControls();
 }
 function undo(){if(historyIndex>0){historyIndex--;restore(history[historyIndex])}}
 function redo(){if(historyIndex<history.length-1){historyIndex++;restore(history[historyIndex])}}
@@ -144,10 +146,11 @@ function overlayBounds(){
 }
 function textBounds(t){
  ctx.save();
- ctx.font=`${t.bold?'bold':'normal'} ${t.size}px ${t.font||'Arial'}`;
+ ctx.font=`${t.italic?'italic ':''}${t.bold?'bold ':'normal '}${t.size}px ${t.font||'Arial'}`;
  const w=ctx.measureText(t.text).width;
  ctx.restore();
- return {x:t.x-w/2-12,y:t.y-t.size/2-12,w:w+24,h:t.size+24};
+ const pad=t.bgEnabled?(t.bgPadding||12):0;
+ return {x:t.x-w/2-pad-8,y:t.y-t.size/2-pad-8,w:w+pad*2+16,h:t.size+pad*2+16};
 }
 function drawSelection(b){
  if(!b)return;
@@ -156,16 +159,37 @@ function drawSelection(b){
  ctx.setLineDash([9,6]);
  ctx.strokeRect(b.x,b.y,b.w,b.h);
  ctx.setLineDash([]);
- const handles=[
-  [b.x,b.y],[b.x+b.w,b.y],
-  [b.x,b.y+b.h],[b.x+b.w,b.y+b.h]
- ];
+ const handles=[[b.x,b.y],[b.x+b.w,b.y],[b.x,b.y+b.h],[b.x+b.w,b.y+b.h]];
  handles.forEach(([x,y])=>{
   ctx.fillStyle='#fff';ctx.strokeStyle='#7651d5';ctx.lineWidth=3;
   ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fill();ctx.stroke();
  });
  ctx.restore();
 }
+
+function drawCropOverlay(){
+ if(!cropRect)return;
+ const r=cropRect;
+ ctx.save();
+ ctx.fillStyle='rgba(0,0,0,.58)';
+ // Gelapkan bagian luar crop tanpa menghapus gambar di dalam crop.
+ ctx.fillRect(0,0,canvas.width,r.y);
+ ctx.fillRect(0,r.y+r.h,canvas.width,canvas.height-(r.y+r.h));
+ ctx.fillRect(0,r.y,r.x,r.h);
+ ctx.fillRect(r.x+r.w,r.y,canvas.width-(r.x+r.w),r.h);
+
+ ctx.strokeStyle='#fff';ctx.lineWidth=3;
+ ctx.setLineDash([10,7]);
+ ctx.strokeRect(r.x,r.y,r.w,r.h);
+ ctx.setLineDash([]);
+
+ [[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]].forEach(([x,y])=>{
+  ctx.fillStyle='#fff';ctx.strokeStyle='#7651d5';ctx.lineWidth=2;
+  ctx.fillRect(x-9,y-9,18,18);ctx.strokeRect(x-9,y-9,18,18);
+ });
+ ctx.restore();
+}
+
 function draw(){
  ctx.clearRect(0,0,canvas.width,canvas.height);
  ctx.fillStyle=background;ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -205,8 +229,22 @@ function draw(){
   ctx.save();
   ctx.globalAlpha=t.opacity;
   ctx.translate(t.x,t.y);
-  ctx.font=`${t.bold?'bold':'normal'} ${t.size}px ${t.font||'Arial'}`;
+  ctx.font=`${t.italic?'italic ':''}${t.bold?'bold ':'normal '}${t.size}px ${t.font||'Arial'}`;
   ctx.textAlign='center';ctx.textBaseline='middle';
+
+  // Latar belakang teks.
+  if(t.bgEnabled){
+   const metrics=ctx.measureText(t.text);
+   const pad=t.bgPadding||12;
+   const w=metrics.width+pad*2;
+   const h=t.size+pad*2;
+   ctx.globalAlpha=t.opacity*(t.bgOpacity??1);
+   ctx.fillStyle=t.bgColor||'#000000';
+   ctx.beginPath();
+   ctx.roundRect(-w/2,-h/2,w,h,t.bgRadius||8);
+   ctx.fill();
+   ctx.globalAlpha=t.opacity;
+  }
 
   if(t.style==='3d'){
    for(let n=8;n>0;n--){ctx.fillStyle='#38206f';ctx.fillText(t.text,n*2,n*2)}
@@ -218,7 +256,8 @@ function draw(){
    ctx.shadowColor='#9b6814';ctx.shadowBlur=8;
    ctx.fillStyle='#f7cf64';ctx.fillText(t.text,0,0);
   }else if(t.style==='outline'){
-   ctx.lineWidth=5;ctx.strokeStyle=t.color;ctx.strokeText(t.text,0,0);
+   ctx.lineWidth=Math.max(2,t.size*.07);ctx.strokeStyle=t.color;
+   ctx.strokeText(t.text,0,0);
    ctx.fillStyle='#fff';ctx.fillText(t.text,0,0);
   }else if(t.style==='shadow'){
    ctx.shadowColor='#000';ctx.shadowBlur=10;
@@ -227,24 +266,25 @@ function draw(){
   }else{
    ctx.fillStyle=t.color;ctx.fillText(t.text,0,0);
   }
+
+  if(t.underline){
+   const w=ctx.measureText(t.text).width;
+   ctx.shadowBlur=0;ctx.strokeStyle=t.color;
+   ctx.lineWidth=Math.max(2,t.size*.045);
+   ctx.beginPath();ctx.moveTo(-w/2,t.size*.58);ctx.lineTo(w/2,t.size*.58);ctx.stroke();
+  }
   ctx.restore();
   if(selected?.type==='text'&&selected.index===i)drawSelection(textBounds(t));
  });
 
- if(cropMode&&cropRect){
-  ctx.save();ctx.fillStyle='#0008';
-  ctx.fillRect(0,0,canvas.width,canvas.height);
-  ctx.clearRect(cropRect.x,cropRect.y,cropRect.w,cropRect.h);
-  ctx.strokeStyle='#fff';ctx.lineWidth=3;
-  ctx.setLineDash([10,7]);
-  ctx.strokeRect(cropRect.x,cropRect.y,cropRect.w,cropRect.h);
-  ctx.restore();
- }
+ if(cropMode&&cropRect)drawCropOverlay();
 }
+
 function loadImage(file,callback){
  if(!file)return;
  const url=URL.createObjectURL(file),img=new Image();
  img.onload=()=>{callback(img);URL.revokeObjectURL(url)};
+ img.onerror=()=>{URL.revokeObjectURL(url);alert('Gambar gagal dibuka.')};
  img.src=url;
 }
 function fitCanvas(img){
@@ -254,12 +294,15 @@ function fitCanvas(img){
  canvas.width=w;canvas.height=h;
  photoZoom=1;photoX=0;photoY=0;
 }
+
 document.getElementById('filePhoto').onchange=e=>{
  loadImage(e.target.files[0],img=>{
   photo=img;fitCanvas(img);
   texts=[];overlay=null;bgImage=null;
-  selected=null;saveHistory();draw();
+  selected=null;cropMode=false;cropRect=null;
+  saveHistory();draw();
  });
+ e.target.value='';
 };
 document.getElementById('fileOverlay').onchange=e=>{
  loadImage(e.target.files[0],img=>{
@@ -267,9 +310,11 @@ document.getElementById('fileOverlay').onchange=e=>{
   overlayScale=.5;overlayOpacity=1;
   selected={type:'overlay'};saveHistory();draw();
  });
+ e.target.value='';
 };
 document.getElementById('fileBg').onchange=e=>{
  loadImage(e.target.files[0],img=>{bgImage=img;saveHistory();draw()});
+ e.target.value='';
 };
 
 function openTool(tool){
@@ -281,26 +326,68 @@ function openTool(tool){
  if(tool==='photo'){
   h=`<h3>Foto utama</h3>
   <div class="row"><button class="primary" onclick="document.getElementById('filePhoto').click()">Pilih Foto</button><button onclick="zoomPhoto(1.15)">Zoom +</button><button onclick="zoomPhoto(.87)">Zoom −</button><button onclick="resetPhoto()">Reset</button></div>
-  <div class="row"><label>Transparansi foto</label><input type="range" min="0" max="100" value="${photoOpacity*100}" oninput="photoOpacity=this.value/100;draw()" onchange="saveHistory()"><b id="photoOpacityValue">${Math.round(photoOpacity*100)}%</b></div>
+  <div class="row"><label>Transparansi foto</label><input type="range" min="0" max="100" value="${photoOpacity*100}" oninput="photoOpacity=this.value/100;draw()" onchange="saveHistory()"><b>${Math.round(photoOpacity*100)}%</b></div>
   <p class="small">Ketuk foto pada kanvas untuk memilihnya. Gunakan dua jari untuk zoom.</p>`;
  }
+
  if(tool==='crop'){
   cropMode=true;
-  cropRect={x:canvas.width*.1,y:canvas.height*.1,w:canvas.width*.8,h:canvas.height*.8};
+  if(!cropRect)cropRect={x:canvas.width*.1,y:canvas.height*.1,w:canvas.width*.8,h:canvas.height*.8};
   h=`<h3>Potong foto</h3>
   <div class="row"><button onclick="setCropRatio(1,1)">1:1</button><button onclick="setCropRatio(4,5)">4:5</button><button onclick="setCropRatio(16,9)">16:9</button><button onclick="setCropRatio(3,4)">3:4</button></div>
-  <div class="row"><button class="primary" onclick="applyCrop()">Terapkan Crop</button><button onclick="cancelCrop()">Batal</button></div>`;
+  <div class="row"><button class="primary" onclick="applyCrop()">Terapkan Crop</button><button onclick="cancelCrop()">Batal</button></div>
+  <p class="small">Geser bagian dalam bingkai untuk memindahkan crop. Tarik empat kotak sudut untuk mengubah ukurannya.</p>`;
  }
+
  if(tool==='text'){
   h=`<h3>Alat teks</h3>
   <div class="row"><input id="textInput" type="text" placeholder="Tulis teks..."><button class="primary" onclick="addText()">Tambah</button></div>
-  <div class="row"><label>Ukuran</label><input id="textSize" type="range" min="12" max="250" value="55" oninput="changeTextSize(this.value)"></div>
-  <div class="row"><label>Transparansi</label><input id="textOpacity" type="range" min="0" max="100" value="100" oninput="changeTextOpacity(this.value)"><b id="textOpacityValue">100%</b></div>
-  <div class="row"><label>Warna</label><input id="textColor" type="color" value="#ffffff" onchange="changeTextColor(this.value)">
-  <select id="textStyle" onchange="changeTextStyle(this.value)"><option value="normal">Normal</option><option value="3d">3D</option><option value="neon">Neon</option><option value="gold">Gold</option><option value="outline">Outline</option><option value="shadow">Shadow</option></select></div>
-  <div class="row"><button onclick="toggleBold()">Tebal</button><button onclick="deleteText()">Hapus teks</button></div>
-  <p class="small">Pilih teks dengan mengetuknya. Geser dengan satu jari, tarik titik sudut untuk mengubah ukuran, atau gunakan dua jari.</p>`;
+
+  <div class="row"><label>Ukuran</label><input id="textSize" type="range" min="12" max="250" value="55" oninput="changeTextSize(this.value)" onchange="saveHistory()"></div>
+
+  <div class="row"><label>Warna teks</label><input id="textColor" type="color" value="#ffffff" oninput="changeTextColor(this.value)" onchange="saveHistory()"></div>
+
+  <div class="row"><label>Jenis font</label>
+   <select id="textFont" onchange="changeTextFont(this.value)">
+    <option value="Arial">Arial</option>
+    <option value="Georgia">Georgia</option>
+    <option value="Verdana">Verdana</option>
+    <option value="Impact">Impact</option>
+    <option value="Courier New">Courier New</option>
+    <option value="Trebuchet MS">Trebuchet MS</option>
+    <option value="Times New Roman">Times New Roman</option>
+   </select>
+  </div>
+
+  <div class="row">
+   <button id="boldButton" class="toggle" onclick="toggleTextFlag('bold')">B Tebal</button>
+   <button id="italicButton" class="toggle" onclick="toggleTextFlag('italic')"><i>Miring</i></button>
+   <button id="underlineButton" class="toggle" onclick="toggleTextFlag('underline')"><u>Garis bawah</u></button>
+  </div>
+
+  <div class="row"><label>Gaya efek</label>
+   <select id="textStyle" onchange="changeTextStyle(this.value)">
+    <option value="normal">Normal</option>
+    <option value="3d">3D</option>
+    <option value="neon">Neon</option>
+    <option value="gold">Gold</option>
+    <option value="outline">Outline</option>
+    <option value="shadow">Shadow</option>
+   </select>
+  </div>
+
+  <h3 style="margin-top:15px">Latar belakang teks</h3>
+  <div class="row"><label>Aktifkan latar</label><input id="textBgEnabled" type="checkbox" onchange="changeTextBgEnabled(this.checked)"></div>
+  <div class="row"><label>Warna latar</label><input id="textBgColor" type="color" value="#000000" oninput="changeTextBgColor(this.value)" onchange="saveHistory()"></div>
+  <div class="row"><label>Transparansi latar</label><input id="textBgOpacity" type="range" min="0" max="100" value="85" oninput="changeTextBgOpacity(this.value)" onchange="saveHistory()"><b id="textBgOpacityValue">85%</b></div>
+  <div class="row"><label>Jarak latar</label><input id="textBgPadding" type="range" min="0" max="60" value="12" oninput="changeTextBgPadding(this.value)" onchange="saveHistory()"></div>
+  <div class="row"><label>Sudut latar</label><input id="textBgRadius" type="range" min="0" max="40" value="8" oninput="changeTextBgRadius(this.value)" onchange="saveHistory()"></div>
+
+  <div class="row"><label>Transparansi teks</label><input id="textOpacity" type="range" min="0" max="100" value="100" oninput="changeTextOpacity(this.value)" onchange="saveHistory()"><b id="textOpacityValue">100%</b></div>
+  <div class="row"><button onclick="deleteText()">Hapus teks</button></div>
+  <p class="small">Pilih teks dengan mengetuknya. Pengaturan warna, font, gaya, dan latar diterapkan pada teks yang sedang dipilih.</p>`;
  }
+
  if(tool==='overlay'){
   h=`<h3>Overlay / Lapisan gambar</h3>
   <div class="row"><button class="primary" onclick="document.getElementById('fileOverlay').click()">Pilih Overlay</button><button onclick="deleteOverlay()">Hapus Overlay</button></div>
@@ -308,6 +395,7 @@ function openTool(tool){
   <div class="row"><label>Ukuran</label><input type="range" min="5" max="200" value="${overlayScale*100}" oninput="overlayScale=this.value/100;draw()" onchange="saveHistory()"></div>
   <p class="small">Ketuk overlay untuk memilih. Geser dengan satu jari, tarik titik sudut, atau gunakan dua jari untuk zoom.</p>`;
  }
+
  if(tool==='adjust'){
   h=`<h3>Filter dan penyesuaian</h3>
   <div class="row"><label>Terang</label><input type="range" min="20" max="200" value="${brightness}" oninput="brightness=+this.value;draw()" onchange="saveHistory()"></div>
@@ -316,6 +404,7 @@ function openTool(tool){
   <div class="row"><button onclick="setFilter('none')">Normal</button><button onclick="setFilter('grayscale')">Hitam Putih</button><button onclick="setFilter('sepia')">Sepia</button><button onclick="setFilter('vintage')">Vintage</button></div>
   <button onclick="resetAdjust()">Reset Filter</button>`;
  }
+
  if(tool==='erase'){
   h=`<h3>Penghapus manual</h3>
   <div class="row"><label>Ukuran kuas</label><input type="range" min="5" max="120" value="${eraseSize}" oninput="eraseSize=+this.value"></div>
@@ -323,47 +412,107 @@ function openTool(tool){
   <button onclick="erasing=false;draw();saveHistory()">Selesai</button>
   <p class="small">Penghapus manual menggunakan warna latar. Belum mendukung penghapusan objek otomatis dengan AI.</p>`;
  }
+
  if(tool==='background'){
   h=`<h3>Latar belakang</h3>
   <div class="row"><label>Warna</label><input type="color" value="${background}" onchange="background=this.value;draw();saveHistory()"></div>
   <div class="row"><button class="primary" onclick="document.getElementById('fileBg').click()">Pilih Foto Latar</button><button onclick="bgImage=null;draw();saveHistory()">Hapus Foto Latar</button></div>`;
  }
+
  if(tool==='resize'){
   h=`<h3>Ukuran kanvas</h3>
   <div class="row"><label>Lebar</label><input id="newW" type="number" value="${canvas.width}"><label>Tinggi</label><input id="newH" type="number" value="${canvas.height}"></div>
   <button class="primary" onclick="resizeCanvas()">Terapkan</button>`;
  }
+
  if(tool==='rotate'){
   h=`<h3>Putar dan balik foto</h3>
   <div class="row"><button onclick="rotatePhoto(-90)">Putar kiri</button><button onclick="rotatePhoto(90)">Putar kanan</button><button onclick="flipPhoto('x')">Balik horizontal</button><button onclick="flipPhoto('y')">Balik vertikal</button></div>`;
  }
- panelContent.innerHTML=h;draw();
+
+ panelContent.innerHTML=h;
+ if(tool==='text')syncTextControls();
+ draw();
 }
 document.querySelectorAll('.tool').forEach(b=>b.onclick=()=>openTool(b.dataset.tool));
 
+function syncTextControls(){
+ if(activeTool!=='text')return;
+ const t=currentText();
+ const ids=['textSize','textColor','textFont','textStyle','textOpacity','textBgEnabled','textBgColor','textBgOpacity','textBgPadding','textBgRadius'];
+ ids.forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=!t});
+ if(!t)return;
+
+ const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v};
+ set('textSize',t.size);
+ set('textColor',t.color);
+ set('textFont',t.font||'Arial');
+ set('textStyle',t.style||'normal');
+ set('textOpacity',Math.round(t.opacity*100));
+ set('textBgEnabled',t.bgEnabled?'on':'off');
+ const check=document.getElementById('textBgEnabled');if(check)check.checked=!!t.bgEnabled;
+ set('textBgColor',t.bgColor||'#000000');
+ set('textBgOpacity',Math.round((t.bgOpacity??.85)*100));
+ set('textBgPadding',t.bgPadding??12);
+ set('textBgRadius',t.bgRadius??8);
+ const op=document.getElementById('textOpacityValue');if(op)op.textContent=Math.round(t.opacity*100)+'%';
+ const bgop=document.getElementById('textBgOpacityValue');if(bgop)bgop.textContent=Math.round((t.bgOpacity??.85)*100)+'%';
+ ['bold','italic','underline'].forEach(flag=>{
+  const el=document.getElementById(flag+'Button');
+  if(el)el.classList.toggle('active',!!t[flag]);
+ });
+}
+
+function currentText(){return selected?.type==='text'?texts[selected.index]:null}
 function zoomPhoto(f){photoZoom=Math.max(.2,Math.min(5,photoZoom*f));draw();saveHistory()}
 function resetPhoto(){photoZoom=1;photoX=photoY=0;draw();saveHistory()}
+
 function addText(){
  const value=document.getElementById('textInput').value.trim();
  if(!value)return;
- texts.push({text:value,x:canvas.width/2,y:canvas.height/2,size:55,color:'#ffffff',style:'normal',font:'Arial',bold:false,opacity:1});
+ texts.push({
+  text:value,x:canvas.width/2,y:canvas.height/2,size:55,
+  color:'#ffffff',style:'normal',font:'Arial',
+  bold:false,italic:false,underline:false,opacity:1,
+  bgEnabled:false,bgColor:'#000000',bgOpacity:.85,
+  bgPadding:12,bgRadius:8
+ });
  selected={type:'text',index:texts.length-1};
- saveHistory();draw();
+ saveHistory();draw();syncTextControls();
 }
-function currentText(){return selected?.type==='text'?texts[selected.index]:null}
+
 function changeTextSize(v){const t=currentText();if(!t)return;t.size=+v;draw()}
 function changeTextOpacity(v){
  const t=currentText();if(!t)return;
  t.opacity=v/100;
  document.getElementById('textOpacityValue').textContent=v+'%';draw();
 }
-function changeTextColor(v){const t=currentText();if(!t)return;t.color=v;draw();saveHistory()}
+function changeTextColor(v){const t=currentText();if(!t)return;t.color=v;draw()}
 function changeTextStyle(v){const t=currentText();if(!t)return;t.style=v;draw();saveHistory()}
-function toggleBold(){const t=currentText();if(!t)return;t.bold=!t.bold;draw();saveHistory()}
-function deleteText(){if(!currentText())return;texts.splice(selected.index,1);selected=null;draw();saveHistory()}
+function changeTextFont(v){const t=currentText();if(!t)return;t.font=v;draw();saveHistory()}
+function toggleTextFlag(flag){
+ const t=currentText();if(!t)return;
+ t[flag]=!t[flag];draw();syncTextControls();saveHistory();
+}
+function changeTextBgEnabled(v){const t=currentText();if(!t)return;t.bgEnabled=v;draw();saveHistory()}
+function changeTextBgColor(v){const t=currentText();if(!t)return;t.bgColor=v;draw()}
+function changeTextBgOpacity(v){
+ const t=currentText();if(!t)return;
+ t.bgOpacity=v/100;
+ document.getElementById('textBgOpacityValue').textContent=v+'%';draw();
+}
+function changeTextBgPadding(v){const t=currentText();if(!t)return;t.bgPadding=+v;draw()}
+function changeTextBgRadius(v){const t=currentText();if(!t)return;t.bgRadius=+v;draw()}
+
+function deleteText(){
+ if(!currentText())return;
+ texts.splice(selected.index,1);selected=null;
+ draw();syncTextControls();saveHistory();
+}
 function deleteOverlay(){overlay=null;if(selected?.type==='overlay')selected=null;draw();saveHistory()}
 function setFilter(v){filterName=v;draw();saveHistory()}
 function resetAdjust(){brightness=contrast=saturation=100;filterName='none';draw();saveHistory()}
+
 function resizeCanvas(){
  const w=+document.getElementById('newW').value,h=+document.getElementById('newH').value;
  if(w<100||h<100||w>4000||h>4000)return alert('Ukuran harus 100–4000 piksel.');
@@ -374,21 +523,69 @@ function flipPhoto(a){if(a==='x')flipX*=-1;else flipY*=-1;draw();saveHistory()}
 
 function setCropRatio(w,h){
  if(!cropRect)return;
- const ratio=w/h;
- if(cropRect.w/cropRect.h>ratio)cropRect.w=cropRect.h*ratio;
- else cropRect.h=cropRect.w/ratio;
- cropRect.x=(canvas.width-cropRect.w)/2;
- cropRect.y=(canvas.height-cropRect.h)/2;draw();
+ let cw=canvas.width*.8,ch=cw/(w/h);
+ if(ch>canvas.height*.8){ch=canvas.height*.8;cw=ch*(w/h)}
+ cropRect={x:(canvas.width-cw)/2,y:(canvas.height-ch)/2,w:cw,h:ch};
+ draw();
 }
-function cancelCrop(){cropMode=false;cropRect=null;draw()}
+function cancelCrop(){
+ cropMode=false;cropRect=null;draw();
+}
+function cropHandleAt(p){
+ if(!cropRect)return -1;
+ const r=cropRect;
+ const corners=[[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]];
+ for(let i=0;i<corners.length;i++){
+  if(Math.hypot(p.x-corners[i][0],p.y-corners[i][1])<28)return i;
+ }
+ return -1;
+}
 function applyCrop(){
- if(!cropRect)return;
- const c=document.createElement('canvas');
- c.width=Math.round(cropRect.w);c.height=Math.round(cropRect.h);
- c.getContext('2d').drawImage(canvas,cropRect.x,cropRect.y,cropRect.w,cropRect.h,0,0,c.width,c.height);
- canvas.width=c.width;canvas.height=c.height;
- photo=new Image();photo.src=c.toDataURL();
- photo.onload=()=>{photoZoom=1;photoX=photoY=0;texts=[];overlay=null;cropMode=false;cropRect=null;selected=null;draw();saveHistory()};
+ if(!cropRect)return alert('Area crop belum tersedia.');
+ if(!photo)return alert('Pilih foto terlebih dahulu.');
+
+ const r={
+  x:Math.max(0,Math.floor(cropRect.x)),
+  y:Math.max(0,Math.floor(cropRect.y)),
+  w:Math.min(canvas.width-Math.floor(cropRect.x),Math.ceil(cropRect.w)),
+  h:Math.min(canvas.height-Math.floor(cropRect.y),Math.ceil(cropRect.h))
+ };
+ if(r.w<10||r.h<10)return alert('Area crop terlalu kecil.');
+
+ // Matikan tampilan crop sementara agar hasil tidak ikut gelap.
+ const oldSelected=selected;
+ cropMode=false;
+ selected=null;
+ draw();
+
+ const output=document.createElement('canvas');
+ output.width=r.w;output.height=r.h;
+ const out=output.getContext('2d');
+ out.drawImage(canvas,r.x,r.y,r.w,r.h,0,0,r.w,r.h);
+
+ const data=output.toDataURL('image/png');
+ const result=new Image();
+
+ result.onload=()=>{
+  photo=result;
+  canvas.width=r.w;canvas.height=r.h;
+
+  // Hasil crop menjadi satu gambar baru.
+  photoZoom=1;photoX=0;photoY=0;photoOpacity=1;
+  rotation=0;flipX=1;flipY=1;
+  brightness=100;contrast=100;saturation=100;filterName='none';
+
+  texts=[];overlay=null;bgImage=null;
+  selected=null;cropMode=false;cropRect=null;
+  background='#202638';
+
+  draw();saveHistory();syncTextControls();
+ };
+ result.onerror=()=>{
+  cropMode=true;selected=oldSelected;draw();
+  alert('Crop gagal dibuat. Silakan coba lagi.');
+ };
+ result.src=data;
 }
 
 function point(e){
@@ -401,10 +598,7 @@ function hitBox(p,b,pad=0){
 }
 function hitHandle(p,b){
  if(!b)return false;
- const corners=[
-  [b.x,b.y],[b.x+b.w,b.y],
-  [b.x,b.y+b.h],[b.x+b.w,b.y+b.h]
- ];
+ const corners=[[b.x,b.y],[b.x+b.w,b.y],[b.x,b.y+b.h],[b.x+b.w,b.y+b.h]];
  return corners.some(([x,y])=>Math.hypot(p.x-x,p.y-y)<25);
 }
 function hitText(p){
@@ -414,7 +608,6 @@ function hitText(p){
  return -1;
 }
 function hitObject(p){
- // Urutan pemilihan: teks paling atas, lalu overlay, kemudian foto.
  const ti=hitText(p);
  if(ti!==-1)return {type:'text',index:ti};
  if(hitBox(p,overlayBounds()))return {type:'overlay'};
@@ -423,7 +616,7 @@ function hitObject(p){
 }
 function selectedBounds(){
  if(!selected)return null;
- if(selected.type==='text')return textBounds(texts[selected.index]);
+ if(selected.type==='text')return texts[selected.index]?textBounds(texts[selected.index]):null;
  if(selected.type==='overlay')return overlayBounds();
  if(selected.type==='photo')return photoBounds();
  return null;
@@ -470,7 +663,6 @@ function eraseAt(p){
  ctx.beginPath();ctx.arc(p.x,p.y,eraseSize,0,Math.PI*2);ctx.fill();
  ctx.restore();
 }
-let lastErase=null;
 
 canvas.addEventListener('pointerdown',e=>{
  e.preventDefault();
@@ -483,33 +675,38 @@ canvas.addEventListener('pointerdown',e=>{
 
  if(pointers.size===1){
   if(cropMode&&cropRect){
-   gesture={type:'crop',start:p,initial:{...cropRect}};
+   const handle=cropHandleAt(p);
+   if(handle!==-1){
+    gesture={type:'cropResize',handle,start:p,initial:{...cropRect}};
+   }else if(hitBox(p,cropRect)){
+    gesture={type:'crop',start:p,initial:{...cropRect}};
+   }else{
+    gesture=null;
+   }
    return;
   }
 
   const b=selectedBounds();
   if(selected&&hitHandle(p,b)){
-   gesture={type:'resize',start:p,initialScale:getScaleValue(),center:getSelectedCenter()};
+   gesture={type:'resize',start:p,initialScale:getScaleValue()};
    return;
   }
 
   const hit=hitObject(p);
   if(hit){
    selected=hit;
-   gesture={type:'pending',start:p,last:p,moved:false};
-   draw();
+   gesture={type:'pending',start:p,moved:false};
+   draw();syncTextControls();
   }else{
-   selected=null;
-   gesture=null;
-   draw();
+   selected=null;gesture=null;
+   draw();syncTextControls();
   }
  }else if(pointers.size===2&&selected){
   const pts=[...pointers.values()];
   gesture={
    type:'pinch',
    startDistance:Math.max(1,dist(pts[0],pts[1])),
-   initialScale:getScaleValue(),
-   initialCenter:getSelectedCenter()
+   initialScale:getScaleValue()
   };
  }
 });
@@ -523,7 +720,8 @@ canvas.addEventListener('pointermove',e=>{
   if(lastErase){
    ctx.save();ctx.strokeStyle=background;ctx.lineWidth=eraseSize*2;
    ctx.lineCap='round';ctx.beginPath();
-   ctx.moveTo(lastErase.x,lastErase.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.restore();
+   ctx.moveTo(lastErase.x,lastErase.y);ctx.lineTo(p.x,p.y);
+   ctx.stroke();ctx.restore();
   }
   lastErase=p;return;
  }
@@ -549,31 +747,42 @@ canvas.addEventListener('pointermove',e=>{
  }
  else if(gesture.type==='resize'){
   const dx=p.x-gesture.start.x,dy=p.y-gesture.start.y;
-  const movement=Math.max(0,(dx+dy)/2);
-  const factor=1+movement/Math.max(50,canvas.width*.3);
+  const movement=(dx+dy)/2;
+  const factor=Math.max(.1,1+movement/Math.max(50,canvas.width*.3));
   setScaleValue(Math.max(.03,gesture.initialScale*factor));
   draw();
  }
  else if(gesture.type==='crop'){
-  cropRect.x=gesture.initial.x+(p.x-gesture.start.x);
-  cropRect.y=gesture.initial.y+(p.y-gesture.start.y);
+  const r=gesture.initial;
+  let x=r.x+(p.x-gesture.start.x);
+  let y=r.y+(p.y-gesture.start.y);
+  x=Math.max(0,Math.min(canvas.width-r.w,x));
+  y=Math.max(0,Math.min(canvas.height-r.h,y));
+  cropRect={...r,x,y};
+  draw();
+ }
+ else if(gesture.type==='cropResize'){
+  const r=gesture.initial;
+  const dx=p.x-gesture.start.x,dy=p.y-gesture.start.y;
+  let left=r.x,right=r.x+r.w,top=r.y,bottom=r.y+r.h;
+  const min=40;
+  if(gesture.handle===0){left=Math.min(right-min,Math.max(0,r.x+dx));top=Math.min(bottom-min,Math.max(0,r.y+dy))}
+  if(gesture.handle===1){right=Math.max(left+min,Math.min(canvas.width,r.x+r.w+dx));top=Math.min(bottom-min,Math.max(0,r.y+dy))}
+  if(gesture.handle===2){left=Math.min(right-min,Math.max(0,r.x+dx));bottom=Math.max(top+min,Math.min(canvas.height,r.y+r.h+dy))}
+  if(gesture.handle===3){right=Math.max(left+min,Math.min(canvas.width,r.x+r.w+dx));bottom=Math.max(top+min,Math.min(canvas.height,r.y+r.h+dy))}
+  cropRect={x:left,y:top,w:right-left,h:bottom-top};
   draw();
  }
 });
 
 function finishPointer(e){
  if(pointers.has(e.pointerId))pointers.delete(e.pointerId);
-
  if(pointers.size===0){
-  if(gesture?.type==='pending'&&!gesture.moved){
-   // Ketukan hanya memilih objek. Tidak memindahkannya.
-   draw();
-  }
   gesture=null;lastErase=null;
   saveHistory();
- }else if(pointers.size===1&&selected){
+ }else if(pointers.size===1&&selected&&!cropMode){
   const remaining=[...pointers.values()][0];
-  gesture={type:'pending',start:remaining,last:remaining,moved:false};
+  gesture={type:'pending',start:remaining,moved:false};
  }
 }
 canvas.addEventListener('pointerup',finishPointer);
