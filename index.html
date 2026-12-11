@@ -1,10 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#10131d">
-<title>ImagePro Studio 5.0</title>
+<title>ImagePro Studio 5.1</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#10131d;color:#fff;font-family:Arial,sans-serif}
@@ -16,10 +17,10 @@ button:disabled{opacity:.35}
 .danger{background:#842f42;border-color:#a5485b}
 main{max-width:1200px;margin:auto;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:12px}
 .workspace{min-width:0}
-.stage{height:58vh;min-height:280px;background-color:#090c13;background-image:linear-gradient(45deg,#202638 25%,transparent 25%),linear-gradient(-45deg,#202638 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#202638 75%),linear-gradient(-45deg,transparent 75%,#202638 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0;border:1px solid #30394d;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
-canvas{max-width:100%;max-height:100%;width:auto;height:auto;touch-action:none}
+.stage{height:58vh;min-height:280px;background-color:#090c13;background-image:linear-gradient(45deg,#202638 25%,transparent 25%),linear-gradient(-45deg,#202638 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#202638 75%),linear-gradient(-45deg,transparent 75%,#202638 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0;border:1px solid #30394d;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:auto;position:relative}
+canvas{max-width:100%;max-height:100%;width:auto;height:auto;touch-action:none;transform-origin:center center}
 .empty{position:absolute;text-align:center;color:#aeb8ca;pointer-events:none;padding:20px}
-.tools{display:flex;gap:7px;overflow-x:auto;padding:10px 0;scrollbar-width:thin}
+.tools{display:flex;gap:7px;overflow-x:auto;padding:10px 0}
 .tools button{white-space:nowrap}
 .tools button.active{background:#51409a;border-color:#927cff}
 .panel{background:#191e2b;border:1px solid #30394d;border-radius:12px;padding:13px;height:max-content}
@@ -47,23 +48,30 @@ input[type=checkbox]{width:auto}
 </head>
 <body>
 <header>
- <div class="logo">Image<span>Pro</span> <small style="font-size:11px">STUDIO 5.0</small></div>
+ <div class="logo">Image<span>Pro</span> <small style="font-size:11px">STUDIO 5.1</small></div>
  <div class="row" style="flex:0">
-  <button id="undo" title="Undo">↶</button>
-  <button id="redo" title="Redo">↷</button>
+  <button id="undo">↶</button>
+  <button id="redo">↷</button>
   <button class="primary" id="exportTop">Export</button>
  </div>
 </header>
 
 <main>
 <section class="workspace">
- <div class="stage">
+ <div class="stage" id="stage">
   <canvas id="canvas" width="900" height="600"></canvas>
   <div class="empty" id="empty">
    <b style="font-size:20px;color:white">ImagePro Studio</b>
    <p>Upload foto untuk mulai mengedit</p>
   </div>
  </div>
+
+ <div class="row" style="margin-top:9px">
+  <button id="zoomOut">− Zoom</button>
+  <button id="zoomReset">100%</button>
+  <button id="zoomIn">+ Zoom</button>
+ </div>
+
  <div class="tools">
   <button class="active" data-tool="select">Pilih</button>
   <button data-tool="crop">Crop</button>
@@ -75,7 +83,7 @@ input[type=checkbox]{width:auto}
   <button data-tool="transform">Putar/Flip</button>
   <button data-tool="background">Background</button>
  </div>
- <p class="hint">Foto diproses langsung di browser. Tidak perlu API atau mengirim foto ke server.</p>
+ <p class="hint">Foto diproses langsung di browser. Foto tidak dikirim ke server.</p>
 </section>
 
 <aside class="panel">
@@ -91,7 +99,7 @@ input[type=checkbox]{width:auto}
  <div id="editor" hidden>
 
   <div id="selectPanel">
-   <p class="hint">Pilih tulisan pada foto untuk memindahkan atau mengubah ukurannya. Gunakan Undo jika salah.</p>
+   <p class="hint">Pilih tulisan untuk memindahkan atau mengubah ukurannya. Gunakan dua jari untuk memperbesar tulisan.</p>
    <button id="reset" style="width:100%">Kembalikan foto awal</button>
   </div>
 
@@ -112,7 +120,7 @@ input[type=checkbox]{width:auto}
   </div>
 
   <div id="erasePanel" hidden>
-   <p class="hint">Usap bagian foto yang ingin dihapus. Bagian yang dihapus menjadi transparan dan memperlihatkan background di belakangnya.</p>
+   <p class="hint">Usap bagian foto yang ingin dihapus. Penghapusan dilakukan manual.</p>
    <label>Ukuran kuas: <span id="brushValue">35</span> px</label>
    <input id="brush" type="range" min="3" max="250" value="35">
    <button id="clearErase" style="width:100%;margin-top:10px">Batalkan penghapusan terakhir</button>
@@ -135,8 +143,16 @@ input[type=checkbox]{width:auto}
     <option value="shadow">Shadow</option>
     <option value="gradient">Gradient</option>
    </select>
-   <label>Ukuran tulisan: <span id="fontValue">48</span> px</label>
+   <label>Ukuran tulisan baru: <span id="fontValue">48</span> px</label>
    <input id="fontSize" type="range" min="12" max="240" value="48">
+
+   <label>Ukuran tulisan yang dipilih</label>
+   <div class="actions">
+    <button id="textSmaller">− Kecilkan</button>
+    <button id="textBigger">+ Besarkan</button>
+   </div>
+   <input id="selectedTextSize" type="range" min="12" max="500" value="48">
+
    <label>Jenis font</label>
    <select id="font">
     <option>Arial</option>
@@ -156,7 +172,7 @@ input[type=checkbox]{width:auto}
     <button class="primary" id="addText">Tambah tulisan</button>
     <button id="deleteText">Hapus pilihan</button>
    </div>
-   <p class="hint">Gunakan alat Pilih. Seret tulisan untuk memindahkan. Gunakan dua jari untuk memperbesar atau mengecilkan tulisan.</p>
+   <p class="hint">Pilih alat Pilih, sentuh tulisan, lalu gunakan dua jari untuk memperbesar atau memperkecilnya.</p>
   </div>
 
   <div id="overlayPanel" hidden>
@@ -166,12 +182,12 @@ input[type=checkbox]{width:auto}
    <label>Ukuran overlay: <span id="overlaySizeValue">50</span>%</label>
    <input id="overlaySize" type="range" min="5" max="150" value="50">
    <label>Transparansi: <span id="opacityValue">100</span>%</label>
-   <input id="opacity" type="range" min="5" max="100" value="100">
+   <input id="opacity" type="range" min="0" max="100" value="100">
    <div class="actions">
     <button class="primary" id="applyOverlay">Terapkan overlay</button>
     <button id="cancelOverlay">Batal</button>
    </div>
-   <p class="hint">Overlay ditambahkan di tengah foto utama.</p>
+   <p class="hint">Geser transparansi untuk membuat overlay tembus pandang. Perubahan terlihat langsung.</p>
   </div>
 
   <div id="adjustPanel" hidden>
@@ -214,7 +230,7 @@ input[type=checkbox]{width:auto}
   </div>
 
   <div id="backgroundPanel" hidden>
-   <p class="hint">Background terlihat pada area foto yang telah dihapus dengan alat Penghapus.</p>
+   <p class="hint">Background terlihat pada area foto yang telah dihapus.</p>
    <label>Warna background</label>
    <input id="bgColor" type="color" value="#ffffff">
    <button class="primary" id="applyColor" style="width:100%;margin-top:8px">Gunakan warna</button>
@@ -252,7 +268,8 @@ let history=[],future=[],crop=null;
 let brush=35,drawing=false,last=null;
 let overlay=null;
 let pointers=new Map(),pinchStart=null,dragOffset={x:0,y:0};
-let eraseSnapshotTaken=false;
+let photoZoom=1;
+let overlayPreview=true;
 
 const say=t=>$("status").textContent=t;
 const has=()=>!!base;
@@ -279,8 +296,8 @@ function copyCanvas(source){
 function cloneState(){
  return {
   pixels:base.getContext("2d").getImageData(0,0,base.width,base.height),
-  w:base.width,h:base.height,
-  bg:bgImage,color:$("bgColor").value,
+  w:base.width,h:base.height,bg:bgImage,
+  color:$("bgColor").value,
   texts:JSON.parse(JSON.stringify(texts))
  };
 }
@@ -299,9 +316,8 @@ function restore(s){
  bgImage=s.bg;
  $("bgColor").value=s.color;
  texts=s.texts;
- selected=-1;
- crop=null;
- render();
+ selected=-1;crop=null;
+ render();syncTextControls();
 }
 function buttons(){
  $("undo").disabled=!history.length;
@@ -312,8 +328,7 @@ function undo(){
  try{
   future.push(cloneState());
   restore(history.pop());
-  buttons();
-  say("Perubahan dibatalkan.");
+  buttons();say("Perubahan dibatalkan.");
  }catch(e){say("Undo gagal karena memori terbatas.");}
 }
 function redo(){
@@ -321,8 +336,7 @@ function redo(){
  try{
   history.push(cloneState());
   restore(future.pop());
-  buttons();
-  say("Perubahan dikembalikan.");
+  buttons();say("Perubahan dikembalikan.");
  }catch(e){say("Redo gagal karena memori terbatas.");}
 }
 $("undo").onclick=undo;
@@ -343,8 +357,7 @@ function drawText(c,o,box=false){
  c.translate(o.x,o.y);
  c.rotate(o.angle||0);
  c.font=`${o.weight} ${o.size}px "${o.font}"`;
- c.textAlign="center";
- c.textBaseline="middle";
+ c.textAlign="center";c.textBaseline="middle";
  const style=o.style;
  if(style==="3d"){
   for(let i=10;i>0;i--){
@@ -386,13 +399,28 @@ function drawText(c,o,box=false){
  }
  c.restore();
 }
+function overlayDimensions(){
+ if(!overlay)return null;
+ const maxW=base.width*(+$("overlaySize").value/100);
+ const ratio=Math.min(maxW/overlay.width,base.height*.85/overlay.height);
+ return {w:overlay.width*ratio,h:overlay.height*ratio};
+}
+function drawOverlay(c){
+ if(!overlay)return;
+ const d=overlayDimensions();
+ c.save();
+ c.globalAlpha=+$("opacity").value/100;
+ c.drawImage(overlay,(base.width-d.w)/2,(base.height-d.h)/2,d.w,d.h);
+ c.restore();
+}
 function render(){
  if(!has())return;
- canvas.width=base.width;
- canvas.height=base.height;
+ canvas.width=base.width;canvas.height=base.height;
  drawBackground(ctx);
  ctx.drawImage(base,0,0);
+ if(tool==="overlay"&&overlay&&overlayPreview)drawOverlay(ctx);
  texts.forEach((t,i)=>drawText(ctx,t,i===selected));
+ canvas.style.transform=`scale(${photoZoom})`;
 }
 function point(e){
  const r=canvas.getBoundingClientRect();
@@ -401,6 +429,15 @@ function point(e){
   y:(e.clientY-r.top)*canvas.height/r.height
  };
 }
+function setPhotoZoom(v){
+ photoZoom=Math.max(1,Math.min(3,v));
+ canvas.style.transform=`scale(${photoZoom})`;
+ $("zoomReset").textContent=Math.round(photoZoom*100)+"%";
+}
+$("zoomIn").onclick=()=>setPhotoZoom(photoZoom+.2);
+$("zoomOut").onclick=()=>setPhotoZoom(photoZoom-.2);
+$("zoomReset").onclick=()=>setPhotoZoom(1);
+
 function openEditor(){
  $("empty").hidden=true;
  $("start").hidden=true;
@@ -415,8 +452,8 @@ $("upload").onchange=e=>{
   base=makeCanvas(w,h);
   base.getContext("2d").drawImage(img,0,0,w,h);
   original=copyCanvas(base);
-  bgImage=null;texts=[];selected=-1;
-  history=[];future=[];
+  bgImage=null;texts=[];selected=-1;overlay=null;
+  history=[];future=[];photoZoom=1;
   openEditor();say("Foto berhasil dimuat.");
  });
 };
@@ -437,6 +474,8 @@ function activate(name){
  if(name==="crop"){crop=null;say("Tarik jari untuk membuat area crop.");}
  if(name==="erase")say("Usap bagian foto yang ingin dihapus.");
  if(name==="text")say("Tambah tulisan atau pilih tulisan yang sudah ada.");
+ if(name==="overlay")say("Pilih overlay dan atur transparansinya.");
+ render();
 }
 document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>activate(b.dataset.tool));
 
@@ -444,12 +483,30 @@ function textHit(p,t){
  const dx=p.x-t.x,dy=p.y-t.y,angle=-(t.angle||0);
  const x=dx*Math.cos(angle)-dy*Math.sin(angle);
  const y=dx*Math.sin(angle)+dy*Math.cos(angle);
- const c=ctx;
- c.save();c.font=`${t.weight} ${t.size}px "${t.font}"`;
- const w=c.measureText(t.text).width+25;
- c.restore();
+ ctx.save();ctx.font=`${t.weight} ${t.size}px "${t.font}"`;
+ const w=ctx.measureText(t.text).width+25;ctx.restore();
  return Math.abs(x)<w/2&&Math.abs(y)<t.size*.8;
 }
+function syncTextControls(){
+ const active=selected>=0&&!!texts[selected];
+ $("selectedTextSize").disabled=!active;
+ $("textSmaller").disabled=!active;
+ $("textBigger").disabled=!active;
+ if(active)$("selectedTextSize").value=Math.round(texts[selected].size);
+}
+function changeTextSize(amount){
+ if(selected<0||!texts[selected])return;
+ save();
+ texts[selected].size=Math.max(12,Math.min(500,texts[selected].size+amount));
+ render();syncTextControls();
+}
+$("textSmaller").onclick=()=>changeTextSize(-5);
+$("textBigger").onclick=()=>changeTextSize(5);
+$("selectedTextSize").oninput=e=>{
+ if(selected<0||!texts[selected])return;
+ texts[selected].size=+e.target.value;render();
+};
+
 function cropRect(){
  if(!crop)return null;
  let x=Math.min(crop.x,crop.x+crop.w);
@@ -464,60 +521,56 @@ function cropRect(){
  }
  x=Math.max(0,Math.min(x,base.width));
  y=Math.max(0,Math.min(y,base.height));
- w=Math.min(w,base.width-x);
- h=Math.min(h,base.height-y);
+ w=Math.min(w,base.width-x);h=Math.min(h,base.height-y);
  return {x,y,w,h};
 }
 function paintCropPreview(){
  render();
- const r=cropRect();
- if(!r)return;
- ctx.save();
- ctx.fillStyle="rgba(0,0,0,.42)";
+ const r=cropRect();if(!r)return;
+ ctx.save();ctx.fillStyle="rgba(0,0,0,.42)";
  ctx.fillRect(0,0,canvas.width,canvas.height);
  ctx.clearRect(r.x,r.y,r.w,r.h);
  ctx.drawImage(base,r.x,r.y,r.w,r.h,r.x,r.y,r.w,r.h);
  ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.setLineDash([8,5]);
- ctx.strokeRect(r.x,r.y,r.w,r.h);
- ctx.restore();
+ ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.restore();
 }
 
 canvas.addEventListener("pointerdown",e=>{
  if(!has())return;
+ e.preventDefault();
  canvas.setPointerCapture(e.pointerId);
  const p=point(e);
  pointers.set(e.pointerId,p);
+
  if(tool==="select"&&pointers.size===2&&selected>=0){
   const pts=[...pointers.values()];
   pinchStart={
    distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),
    size:texts[selected].size
   };
-  return;
+  drawing=false;return;
  }
  last=p;drawing=true;
+
  if(tool==="crop"){
   crop={x:p.x,y:p.y,w:0,h:0};
  }else if(tool==="erase"){
-  save();eraseSnapshotTaken=true;
-  eraseAt(p,p);
+  save();eraseAt(p,p);
  }else if(tool==="select"){
   selected=-1;
   for(let i=texts.length-1;i>=0;i--){
    if(textHit(p,texts[i])){
-    selected=i;
-    save();
+    selected=i;save();
     dragOffset={x:p.x-texts[i].x,y:p.y-texts[i].y};
     break;
    }
   }
-  render();
+  syncTextControls();render();
  }
 });
 function eraseAt(a,b){
  const c=base.getContext("2d");
- c.save();
- c.globalCompositeOperation="destination-out";
+ c.save();c.globalCompositeOperation="destination-out";
  c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);
  c.lineWidth=brush;c.lineCap="round";c.lineJoin="round";c.stroke();
  c.beginPath();c.arc(b.x,b.y,brush/2,0,Math.PI*2);c.fill();
@@ -527,22 +580,22 @@ canvas.addEventListener("pointermove",e=>{
  if(!has())return;
  const p=point(e);
  if(pointers.has(e.pointerId))pointers.set(e.pointerId,p);
+
  if(tool==="select"&&pinchStart&&pointers.size>=2&&selected>=0){
   const pts=[...pointers.values()];
   const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-  texts[selected].size=Math.max(8,Math.min(500,pinchStart.size*d/Math.max(1,pinchStart.distance)));
+  texts[selected].size=Math.max(12,Math.min(500,pinchStart.size*d/Math.max(1,pinchStart.distance)));
+  $("selectedTextSize").value=Math.round(texts[selected].size);
   render();return;
  }
  if(!drawing)return;
  if(tool==="crop"&&crop){
-  crop.w=p.x-crop.x;crop.h=p.y-crop.y;
-  paintCropPreview();
+  crop.w=p.x-crop.x;crop.h=p.y-crop.y;paintCropPreview();
  }else if(tool==="erase"&&last){
   eraseAt(last,p);last=p;render();
  }else if(tool==="select"&&selected>=0){
   texts[selected].x=p.x-dragOffset.x;
-  texts[selected].y=p.y-dragOffset.y;
-  render();
+  texts[selected].y=p.y-dragOffset.y;render();
  }
 });
 function endPointer(e){
@@ -583,12 +636,13 @@ $("addText").onclick=()=>{
   effect:$("effectColor").value,style:$("textStyle").value,
   font:$("font").value,weight:$("weight").value,angle:0
  });
- selected=texts.length-1;render();
- say("Tulisan ditambahkan. Gunakan alat Pilih untuk memindahkan.");
+ selected=texts.length-1;render();syncTextControls();
+ say("Tulisan ditambahkan.");
 };
 $("deleteText").onclick=()=>{
  if(selected<0){say("Pilih tulisan menggunakan alat Pilih terlebih dahulu.");return;}
- save();texts.splice(selected,1);selected=-1;render();say("Tulisan dihapus.");
+ save();texts.splice(selected,1);selected=-1;
+ render();syncTextControls();say("Tulisan dihapus.");
 };
 $("reset").onclick=()=>{
  if(!original)return;
@@ -597,23 +651,27 @@ $("reset").onclick=()=>{
 };
 
 $("overlayFile").onchange=e=>{
- imageFile(e.target.files[0],img=>{overlay=img;say("Overlay siap digunakan.");});
+ imageFile(e.target.files[0],img=>{
+  overlay=img;overlayPreview=true;
+  if(tool!=="overlay")activate("overlay");
+  render();say("Overlay siap digunakan.");
+ });
 };
-$("overlaySize").oninput=e=>$("overlaySizeValue").textContent=e.target.value;
-$("opacity").oninput=e=>$("opacityValue").textContent=e.target.value;
+$("overlaySize").oninput=e=>{
+ $("overlaySizeValue").textContent=e.target.value;render();
+};
+$("opacity").oninput=e=>{
+ $("opacityValue").textContent=e.target.value;render();
+};
 $("applyOverlay").onclick=()=>{
  if(!overlay){say("Pilih foto overlay terlebih dahulu.");return;}
  save();
- const maxW=base.width*(+$("overlaySize").value/100);
- const ratio=Math.min(maxW/overlay.width,base.height*.85/overlay.height);
- const w=overlay.width*ratio,h=overlay.height*ratio;
- const b=base.getContext("2d");
- b.save();b.globalAlpha=+$("opacity").value/100;
- b.drawImage(overlay,(base.width-w)/2,(base.height-h)/2,w,h);
- b.restore();
+ drawOverlay(base.getContext("2d"));
  overlay=null;render();say("Overlay diterapkan.");
 };
-$("cancelOverlay").onclick=()=>{overlay=null;say("Overlay dibatalkan.");};
+$("cancelOverlay").onclick=()=>{
+ overlay=null;render();say("Overlay dibatalkan.");
+};
 
 function adjustmentFilter(){
  return `brightness(${$("bright").value}%) contrast(${$("contrast").value}%) saturate(${$("sat").value}%) ${$("filter").value==="none"?"":$("filter").value}`;
@@ -659,10 +717,13 @@ $("applyResize").onclick=()=>{
   else w=Math.round(h*r);
  }
  save();
+ const oldW=base.width,oldH=base.height;
  const c=makeCanvas(w,h);
  c.getContext("2d").drawImage(base,0,0,w,h);
  base=c;
- texts.forEach(t=>{t.x*=w/+$("widthInput").value;t.y*=h/+$("heightInput").value;t.size*=w/+$("widthInput").value;});
+ texts.forEach(t=>{
+  t.x*=w/oldW;t.y*=h/oldH;t.size*=w/oldW;
+ });
  render();say("Ukuran foto diubah.");
 };
 
@@ -709,6 +770,7 @@ function exportPhoto(){
  if(!has()){say("Upload foto terlebih dahulu.");return;}
  const out=makeCanvas(base.width,base.height),c=out.getContext("2d");
  drawBackground(c);c.drawImage(base,0,0);
+ if(tool==="overlay"&&overlay)drawOverlay(c);
  texts.forEach(t=>drawText(c,t,false));
  const type=$("format").value;
  const quality=+$("quality").value/100;
@@ -716,8 +778,7 @@ function exportPhoto(){
  if(type==="image/jpeg"){
   const white=makeCanvas(out.width,out.height),w=white.getContext("2d");
   w.fillStyle="#fff";w.fillRect(0,0,out.width,out.height);
-  w.drawImage(out,0,0);
-  data=white.toDataURL(type,quality);
+  w.drawImage(out,0,0);data=white.toDataURL(type,quality);
  }else{
   data=out.toDataURL(type,quality);
  }
@@ -730,8 +791,8 @@ function exportPhoto(){
 $("download").onclick=exportPhoto;
 $("exportTop").onclick=exportPhoto;
 $("quality").oninput=e=>$("qualityValue").textContent=e.target.value;
-
 buttons();
+syncTextControls();
 })();
 </script>
 </body>
