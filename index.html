@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#10131c">
-<title>ImagePro Studio 5.4</title>
+<title>ImagePro Studio 5.5</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#10131c;color:#fff;font-family:Arial;overflow:hidden}
@@ -79,6 +79,15 @@ button:active,.tool.active{background:#7651d5}
  color:white;
  margin-top:7px;
 }
+.compress-box input[type=number]{
+ width:100%;
+ padding:10px;
+ background:#101521;
+ color:white;
+ border:1px solid #424b61;
+ border-radius:8px;
+ margin-top:7px;
+}
 .compress-box input[type=range]{width:100%;accent-color:#9b7aff;margin-top:10px}
 .compress-box input[type=checkbox]{accent-color:#9b7aff}
 .compress-row{margin:13px 0}
@@ -111,7 +120,7 @@ button:active,.tool.active{background:#7651d5}
 <body>
 
 <header class="top">
- <div class="brand">ImagePro <span>Studio 5.4</span></div>
+ <div class="brand">ImagePro <span>Studio 5.5</span></div>
  <div class="actions">
   <button onclick="undo()">↶</button>
   <button onclick="redo()">↷</button>
@@ -151,7 +160,7 @@ button:active,.tool.active{background:#7651d5}
 <div class="compressor" id="compressor">
  <div class="compress-box">
   <h2>📦 Kompres Gambar</h2>
-  <div class="desc">Perkecil ukuran file gambar langsung di perangkat. Gambar tidak dikirim ke server.</div>
+  <div class="desc">Perkecil ukuran file gambar langsung di perangkat. Gambar tidak dikirim ke server. Kompres ulang selalu menggunakan foto asli.</div>
 
   <div class="compress-row">
    <label>Pilih gambar</label>
@@ -159,8 +168,9 @@ button:active,.tool.active{background:#7651d5}
   </div>
 
   <div class="compress-row">
-   <label>Format hasil</label>
+   <label>Mode kompres</label>
    <select id="compressFormat">
+    <option value="smart">Otomatis (pilih yang terkecil)</option>
     <option value="image/jpeg">JPG</option>
     <option value="image/webp">WebP</option>
     <option value="image/png">PNG</option>
@@ -168,7 +178,25 @@ button:active,.tool.active{background:#7651d5}
   </div>
 
   <div class="compress-row">
-   <label>Kualitas: <b id="qualityValue">80%</b></label>
+   <label>Target ukuran file</label>
+   <select id="compressTarget">
+    <option value="0">Sekecil mungkin</option>
+    <option value="51200">50 KB</option>
+    <option value="102400">100 KB</option>
+    <option value="204800">200 KB</option>
+    <option value="512000">500 KB</option>
+    <option value="1048576">1 MB</option>
+    <option value="custom">Ukuran khusus</option>
+   </select>
+  </div>
+
+  <div class="compress-row" id="customTargetRow" style="display:none">
+   <label>Target khusus (KB)</label>
+   <input id="customTarget" type="number" min="5" max="50000" value="100">
+  </div>
+
+  <div class="compress-row">
+   <label>Kualitas maksimal: <b id="qualityValue">80%</b></label>
    <input id="compressQuality" type="range" min="10" max="100" value="80">
   </div>
 
@@ -197,6 +225,8 @@ button:active,.tool.active{background:#7651d5}
    Ukuran asli: <b id="originalSize">-</b><br>
    Ukuran hasil: <b id="resultSize">-</b><br>
    Dimensi hasil: <b id="resultDimensions">-</b><br>
+   Format: <b id="resultFormat">-</b><br>
+   Target: <b id="targetStatus">-</b><br>
    Penghematan: <b id="savingValue">-</b><br>
    <div id="compressMessage" class="compress-result"></div>
   </div>
@@ -206,6 +236,7 @@ button:active,.tool.active{background:#7651d5}
    <button class="primary" id="compressButton" onclick="compressImage()">Kompres</button>
   </div>
   <div class="compress-buttons">
+   <button id="retryCompress" onclick="retryCompression()" disabled>🔄 Kompres Ulang</button>
    <button class="primary" id="downloadCompressed" onclick="downloadCompressedImage()" disabled>⬇️ Unduh Hasil</button>
   </div>
  </div>
@@ -468,47 +499,29 @@ function openTool(tool){
  if(tool==='text'){
   h=`<h3>Alat teks</h3>
   <div class="row"><input id="textInput" type="text" placeholder="Tulis teks..."><button class="primary" onclick="addText()">Tambah</button></div>
-
   <div class="row"><label>Ukuran</label><input id="textSize" type="range" min="12" max="250" value="55" oninput="changeTextSize(this.value)" onchange="saveHistory()"></div>
-
   <div class="row"><label>Warna teks</label><input id="textColor" type="color" value="#ffffff" oninput="changeTextColor(this.value)" onchange="saveHistory()"></div>
-
   <div class="row"><label>Jenis font</label>
    <select id="textFont" onchange="changeTextFont(this.value)">
-    <option value="Arial">Arial</option>
-    <option value="Georgia">Georgia</option>
-    <option value="Verdana">Verdana</option>
-    <option value="Impact">Impact</option>
-    <option value="Courier New">Courier New</option>
-    <option value="Trebuchet MS">Trebuchet MS</option>
-    <option value="Times New Roman">Times New Roman</option>
+    <option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Verdana">Verdana</option><option value="Impact">Impact</option><option value="Courier New">Courier New</option><option value="Trebuchet MS">Trebuchet MS</option><option value="Times New Roman">Times New Roman</option>
    </select>
   </div>
-
   <div class="row">
    <button id="boldButton" class="toggle" onclick="toggleTextFlag('bold')">B Tebal</button>
    <button id="italicButton" class="toggle" onclick="toggleTextFlag('italic')"><i>Miring</i></button>
    <button id="underlineButton" class="toggle" onclick="toggleTextFlag('underline')"><u>Garis bawah</u></button>
   </div>
-
   <div class="row"><label>Gaya efek</label>
    <select id="textStyle" onchange="changeTextStyle(this.value)">
-    <option value="normal">Normal</option>
-    <option value="3d">3D</option>
-    <option value="neon">Neon</option>
-    <option value="gold">Gold</option>
-    <option value="outline">Outline</option>
-    <option value="shadow">Shadow</option>
+    <option value="normal">Normal</option><option value="3d">3D</option><option value="neon">Neon</option><option value="gold">Gold</option><option value="outline">Outline</option><option value="shadow">Shadow</option>
    </select>
   </div>
-
   <h3 style="margin-top:15px">Latar belakang teks</h3>
   <div class="row"><label>Aktifkan latar</label><input id="textBgEnabled" type="checkbox" onchange="changeTextBgEnabled(this.checked)"></div>
   <div class="row"><label>Warna latar</label><input id="textBgColor" type="color" value="#000000" oninput="changeTextBgColor(this.value)" onchange="saveHistory()"></div>
   <div class="row"><label>Transparansi latar</label><input id="textBgOpacity" type="range" min="0" max="100" value="85" oninput="changeTextBgOpacity(this.value)" onchange="saveHistory()"><b id="textBgOpacityValue">85%</b></div>
   <div class="row"><label>Jarak latar</label><input id="textBgPadding" type="range" min="0" max="60" value="12" oninput="changeTextBgPadding(this.value)" onchange="saveHistory()"></div>
   <div class="row"><label>Sudut latar</label><input id="textBgRadius" type="range" min="0" max="40" value="8" oninput="changeTextBgRadius(this.value)" onchange="saveHistory()"></div>
-
   <div class="row"><label>Transparansi teks</label><input id="textOpacity" type="range" min="0" max="100" value="100" oninput="changeTextOpacity(this.value)" onchange="saveHistory()"><b id="textOpacityValue">100%</b></div>
   <div class="row"><button onclick="deleteText()">Hapus teks</button></div>
   <p class="small">Pilih teks dengan mengetuknya. Pengaturan warna, font, gaya, dan latar diterapkan pada teks yang sedang dipilih.</p>`;
@@ -921,16 +934,15 @@ function exportImage(){
  link.href=canvas.toDataURL(mime,.92);link.click();
 }
 
-/* ===================================
-   FITUR KOMPRES GAMBAR
-=================================== */
+/* ==========================================
+   SMART COMPRESSOR + KOMPRES ULANG
+========================================== */
 
 let compressedBlob=null;
 let compressedURL=null;
-let originalCompressSize=0;
+let originalCompressFile=null;
 let originalCompressName='image';
-let compressWidth=0;
-let compressHeight=0;
+let compressionRun=0;
 
 const compressor=document.getElementById('compressor');
 const compressFile=document.getElementById('compressFile');
@@ -941,24 +953,19 @@ const compressPreview=document.getElementById('compressPreview');
 const compressStats=document.getElementById('compressStats');
 const compressButton=document.getElementById('compressButton');
 const downloadCompressed=document.getElementById('downloadCompressed');
+const retryCompress=document.getElementById('retryCompress');
+const compressTarget=document.getElementById('compressTarget');
 
 function openCompressor(){
  compressor.classList.add('show');
 }
+
 function closeCompressor(){
  compressor.classList.remove('show');
 }
 
 compressor.addEventListener('click',e=>{
  if(e.target===compressor)closeCompressor();
-});
-
-compressQuality.addEventListener('input',()=>{
- document.getElementById('qualityValue').textContent=compressQuality.value+'%';
-});
-
-compressFormat.addEventListener('change',()=>{
- compressQuality.disabled=compressFormat.value==='image/png';
 });
 
 function formatBytes(bytes){
@@ -969,137 +976,332 @@ function formatBytes(bytes){
 
 function resetCompressedResult(){
  compressedBlob=null;
+
  if(compressedURL){
   URL.revokeObjectURL(compressedURL);
   compressedURL=null;
  }
+
  compressPreview.removeAttribute('src');
  compressPreview.style.display='none';
  compressStats.style.display='none';
  downloadCompressed.disabled=true;
+ retryCompress.disabled=true;
 }
+
+function getTargetBytes(){
+ if(compressTarget.value==='custom'){
+  const kb=Number(document.getElementById('customTarget').value);
+  if(!Number.isFinite(kb)||kb<5||kb>50000){
+   throw new Error('Target khusus harus antara 5 sampai 50000 KB.');
+  }
+  return kb*1024;
+ }
+ return Number(compressTarget.value)||0;
+}
+
+compressTarget.addEventListener('change',()=>{
+ document.getElementById('customTargetRow').style.display=
+  compressTarget.value==='custom'?'block':'none';
+});
+
+compressQuality.addEventListener('input',()=>{
+ document.getElementById('qualityValue').textContent=
+  compressQuality.value+'%';
+});
+
+compressFormat.addEventListener('change',()=>{
+ compressQuality.disabled=compressFormat.value==='image/png';
+});
 
 compressFile.addEventListener('change',()=>{
  resetCompressedResult();
+
  const file=compressFile.files[0];
  if(!file)return;
+
  if(!file.type.startsWith('image/')){
   alert('Silakan pilih file gambar.');
   compressFile.value='';
+  originalCompressFile=null;
   return;
  }
- originalCompressSize=file.size;
+
+ originalCompressFile=file;
  originalCompressName=file.name.replace(/\.[^.]+$/,'')||'image';
+ retryCompress.disabled=false;
 });
 
-async function compressImage(){
- const file=compressFile.files[0];
- if(!file)return alert('Pilih gambar terlebih dahulu.');
+function canvasBlob(canvas,mime,quality){
+ return new Promise((resolve,reject)=>{
+  canvas.toBlob(blob=>{
+   if(blob)resolve(blob);
+   else reject(new Error('Browser gagal membuat gambar.'));
+  },mime,quality);
+ });
+}
 
- if(!file.type.startsWith('image/')){
-  return alert('File yang dipilih bukan gambar.');
+function loadCompressBitmap(file){
+ return new Promise((resolve,reject)=>{
+  if(typeof createImageBitmap==='function'){
+   createImageBitmap(file).then(resolve).catch(()=>{
+    loadWithImageElement(file).then(resolve).catch(reject);
+   });
+   return;
+  }
+  loadWithImageElement(file).then(resolve).catch(reject);
+ });
+}
+
+function loadWithImageElement(file){
+ return new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(file);
+  const img=new Image();
+
+  img.onload=()=>{
+   URL.revokeObjectURL(url);
+   resolve(img);
+  };
+
+  img.onerror=()=>{
+   URL.revokeObjectURL(url);
+   reject(new Error('Gambar tidak bisa dibuka.'));
+  };
+
+  img.src=url;
+ });
+}
+
+async function makeCompressCandidate(bitmap,width,height,mime,quality){
+ const output=document.createElement('canvas');
+ output.width=width;
+ output.height=height;
+
+ const c=output.getContext('2d');
+ if(!c)throw new Error('Canvas tidak tersedia.');
+
+ if(mime==='image/jpeg'){
+  c.fillStyle='#ffffff';
+  c.fillRect(0,0,width,height);
  }
 
+ c.drawImage(bitmap,0,0,width,height);
+
+ const blob=await canvasBlob(
+  output,
+  mime,
+  mime==='image/png'?undefined:quality
+ );
+
+ if(blob.type!==mime)return null;
+
+ return blob;
+}
+
+async function compressImage(){
+ if(!originalCompressFile){
+  return alert('Pilih gambar terlebih dahulu.');
+ }
+ await performCompression();
+}
+
+async function retryCompression(){
+ if(!originalCompressFile){
+  return alert('Pilih gambar asli terlebih dahulu.');
+ }
+ await performCompression();
+}
+
+async function performCompression(){
+ const file=originalCompressFile;
+ if(!file)return;
+
+ const runId=++compressionRun;
+
  compressButton.disabled=true;
- compressButton.textContent='Memproses...';
+ retryCompress.disabled=true;
  downloadCompressed.disabled=true;
+ compressButton.textContent='Memproses...';
+
+ let bitmap=null;
 
  try{
-  const bitmap=await createImageBitmap(file);
+  const targetBytes=getTargetBytes();
+
+  bitmap=await loadCompressBitmap(file);
+
   const originalWidth=bitmap.width;
   const originalHeight=bitmap.height;
 
-  let maxSize=Number(compressMax.value);
+  if(!originalWidth||!originalHeight){
+   throw new Error('Dimensi gambar tidak valid.');
+  }
+
   let width=originalWidth;
   let height=originalHeight;
 
-  if(maxSize>0){
-   const largest=Math.max(width,height);
-   if(largest>maxSize){
-    const ratio=maxSize/largest;
-    width=Math.round(width*ratio);
-    height=Math.round(height*ratio);
+  const maxSize=Number(compressMax.value);
+
+  if(maxSize>0&&Math.max(width,height)>maxSize){
+   const ratio=maxSize/Math.max(width,height);
+   width=Math.max(1,Math.round(width*ratio));
+   height=Math.max(1,Math.round(height*ratio));
+  }
+
+  const qualityTop=Number(compressQuality.value)/100;
+  const selectedFormat=compressFormat.value;
+
+  let formats=[];
+
+  if(selectedFormat==='smart'){
+   // Format otomatis menjaga transparansi PNG.
+   if(file.type==='image/png'){
+    formats=['image/webp','image/png'];
+   }else if(file.type==='image/jpeg'){
+    formats=['image/webp','image/jpeg'];
+   }else if(file.type==='image/webp'){
+    formats=['image/webp'];
+   }else{
+    formats=['image/webp'];
+   }
+  }else{
+   formats=[selectedFormat];
+  }
+
+  formats=[...new Set(formats)];
+
+  const qualities=[
+   qualityTop,
+   Math.min(qualityTop,.75),
+   Math.min(qualityTop,.65),
+   Math.min(qualityTop,.55),
+   Math.min(qualityTop,.45),
+   .35,
+   .25
+  ].filter((v,i,a)=>a.indexOf(v)===i&&v>0);
+
+  let candidates=[];
+
+  for(const mime of formats){
+   const levels=mime==='image/png'?[1]:qualities;
+
+   for(const q of levels){
+    const blob=await makeCompressCandidate(
+     bitmap,width,height,mime,q
+    );
+
+    if(blob&&blob.size<file.size){
+     candidates.push({
+      blob,
+      mime,
+      quality:q,
+      width,
+      height
+     });
+    }
+
+    if(blob&&targetBytes>0&&blob.size<=targetBytes){
+     break;
+    }
    }
   }
 
-  const output=document.createElement('canvas');
-  output.width=width;
-  output.height=height;
+  if(bitmap.close)bitmap.close();
+  bitmap=null;
 
-  const outputContext=output.getContext('2d');
-  if(!outputContext)throw new Error('Canvas tidak tersedia.');
+  if(runId!==compressionRun)return;
 
-  const mime=compressFormat.value;
+  candidates.sort((a,b)=>a.blob.size-b.blob.size);
 
-  // JPG tidak mendukung transparansi.
-  if(mime==='image/jpeg'){
-   outputContext.fillStyle='#ffffff';
-   outputContext.fillRect(0,0,width,height);
+  let chosen=candidates[0]||null;
+  let usingOriginal=false;
+
+  if(!chosen){
+   compressedBlob=file;
+   usingOriginal=true;
+  }else{
+   compressedBlob=chosen.blob;
   }
 
-  outputContext.drawImage(bitmap,0,0,width,height);
-  bitmap.close?.();
-
-  const quality=Number(compressQuality.value)/100;
-
-  const blob=await new Promise((resolve,reject)=>{
-   output.toBlob(result=>{
-    if(result)resolve(result);
-    else reject(new Error('Browser gagal membuat file hasil.'));
-   },mime,mime==='image/png'?undefined:quality);
-  });
-
-  resetCompressedResult();
-  compressedBlob=blob;
-  compressedURL=URL.createObjectURL(blob);
+  if(compressedURL)URL.revokeObjectURL(compressedURL);
+  compressedURL=URL.createObjectURL(compressedBlob);
 
   compressPreview.src=compressedURL;
   compressPreview.style.display='block';
 
-  const originalSize=file.size;
-  const resultSize=blob.size;
-  const difference=originalSize-resultSize;
-  const percentage=originalSize>0?(difference/originalSize)*100:0;
+  const resultSize=compressedBlob.size;
+  const difference=file.size-resultSize;
+  const percentage=file.size>0?(difference/file.size)*100:0;
 
-  document.getElementById('originalSize').textContent=formatBytes(originalSize);
-  document.getElementById('resultSize').textContent=formatBytes(resultSize);
-  document.getElementById('resultDimensions').textContent=width+' × '+height+' piksel';
+  const resultWidth=usingOriginal?originalWidth:chosen.width;
+  const resultHeight=usingOriginal?originalHeight:chosen.height;
 
-  if(difference>0){
-   document.getElementById('savingValue').textContent=percentage.toFixed(1)+'% lebih kecil';
-   document.getElementById('compressMessage').textContent='Berhasil! Ukuran file berhasil diperkecil.';
-  }else if(difference<0){
-   document.getElementById('savingValue').textContent='Ukuran bertambah '+Math.abs(percentage).toFixed(1)+'%';
-   document.getElementById('compressMessage').textContent='Hasil lebih besar. Coba turunkan kualitas atau pilih ukuran lebih kecil.';
+  document.getElementById('originalSize').textContent=
+   formatBytes(file.size);
+
+  document.getElementById('resultSize').textContent=
+   formatBytes(resultSize);
+
+  document.getElementById('resultDimensions').textContent=
+   resultWidth+' × '+resultHeight+' piksel';
+
+  document.getElementById('resultFormat').textContent=
+   usingOriginal?(file.type||'Format asli'):chosen.mime.replace('image/','').toUpperCase();
+
+  document.getElementById('targetStatus').textContent=
+   targetBytes>0?formatBytes(targetBytes):'Sekecil mungkin';
+
+  if(usingOriginal){
+   document.getElementById('savingValue').textContent=
+    'Tidak ada penghematan';
+
+   document.getElementById('compressMessage').textContent=
+    'File asli dipertahankan karena hasil percobaan tidak lebih kecil. Coba turunkan kualitas atau pilih dimensi lebih kecil.';
   }else{
-   document.getElementById('savingValue').textContent='Sama dengan ukuran asli';
-   document.getElementById('compressMessage').textContent='Ukuran file tidak berubah.';
+   document.getElementById('savingValue').textContent=
+    percentage.toFixed(1)+'% lebih kecil';
+
+   if(targetBytes>0&&resultSize>targetBytes){
+    document.getElementById('compressMessage').textContent=
+     'Ukuran sudah diperkecil, tetapi target belum tercapai. Coba kompres ulang dengan kualitas atau dimensi lebih rendah.';
+   }else{
+    document.getElementById('compressMessage').textContent=
+     'Berhasil! Hasil kompres lebih kecil daripada file asli.';
+   }
   }
 
   compressStats.style.display='block';
   downloadCompressed.disabled=false;
+  retryCompress.disabled=false;
 
  }catch(error){
   console.error(error);
   alert('Kompres gagal: '+(error.message||'Terjadi kesalahan.'));
  }finally{
+  if(bitmap&&bitmap.close)bitmap.close();
   compressButton.disabled=false;
   compressButton.textContent='Kompres';
+  retryCompress.disabled=!originalCompressFile;
  }
 }
 
 function downloadCompressedImage(){
  if(!compressedBlob||!compressedURL)return;
 
- const extension={
-  'image/jpeg':'jpg',
-  'image/png':'png',
-  'image/webp':'webp'
- }[compressedBlob.type]||'jpg';
+ let extension='jpg';
+
+ if(compressedBlob.type==='image/png')extension='png';
+ if(compressedBlob.type==='image/webp')extension='webp';
+
+ if(compressedBlob===originalCompressFile){
+  const originalExtension=originalCompressFile.name.split('.').pop();
+  extension=originalExtension||extension;
+ }
 
  const link=document.createElement('a');
  link.href=compressedURL;
  link.download=originalCompressName+'-compressed.'+extension;
+
  document.body.appendChild(link);
  link.click();
  link.remove();
