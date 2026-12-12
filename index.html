@@ -5,7 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#10131c">
-<title>ImagePro Studio 5.5</title>
+<title>ImagePro Studio 5.5 - Photo Editor</title>
+<meta name="description" content="ImagePro Studio adalah editor foto online gratis dengan fitur crop, filter, teks, overlay, dan kompres gambar.">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#10131c;color:#fff;font-family:Arial;overflow:hidden}
@@ -13,7 +14,10 @@ button,input,select{font:inherit}
 button{border:0;border-radius:9px;padding:10px;background:#293047;color:white}
 button:active,.tool.active{background:#7651d5}
 .top{height:55px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:#191e2c}
-.brand{font-weight:bold}.brand span{color:#a78bfa}
+.brand{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:bold;letter-spacing:.3px}
+.brand-logo{width:35px;height:35px;flex-shrink:0}
+.brand-name{color:#fff}
+.brand-name span{color:#a78bfa}
 .actions{display:flex;gap:6px}
 .actions button{font-size:12px;padding:9px}
 .app{height:calc(100dvh - 55px);display:flex;flex-direction:column}
@@ -44,74 +48,22 @@ button:active,.tool.active{background:#7651d5}
 .panel{grid-column:1/3;grid-row:2;max-height:250px}
 }
 
-/* PANEL KOMPRES GAMBAR */
-.compressor{
- display:none;
- position:fixed;
- inset:0;
- z-index:999;
- background:#000b;
- align-items:center;
- justify-content:center;
- padding:14px;
-}
+/* KOMPRES GAMBAR */
+.compressor{display:none;position:fixed;inset:0;z-index:999;background:#000b;align-items:center;justify-content:center;padding:14px}
 .compressor.show{display:flex}
-.compress-box{
- width:100%;
- max-width:440px;
- max-height:92vh;
- overflow:auto;
- background:#1c2232;
- border:1px solid #414963;
- border-radius:16px;
- padding:17px;
- box-shadow:0 15px 50px #0009;
-}
+.compress-box{width:100%;max-width:440px;max-height:92vh;overflow:auto;background:#1c2232;border:1px solid #414963;border-radius:16px;padding:17px;box-shadow:0 15px 50px #0009}
 .compress-box h2{font-size:19px;margin:0 0 6px}
 .compress-box .desc{font-size:12px;color:#aab1c1;line-height:1.5;margin-bottom:15px}
 .compress-box label{font-size:12px;color:#cbd0dc}
-.compress-box select{
- width:100%;
- padding:11px;
- border-radius:8px;
- border:1px solid #424b61;
- background:#101521;
- color:white;
- margin-top:7px;
-}
-.compress-box input[type=number]{
- width:100%;
- padding:10px;
- background:#101521;
- color:white;
- border:1px solid #424b61;
- border-radius:8px;
- margin-top:7px;
-}
+.compress-box select{width:100%;padding:11px;border-radius:8px;border:1px solid #424b61;background:#101521;color:white;margin-top:7px}
+.compress-box input[type=number]{width:100%;padding:10px;background:#101521;color:white;border:1px solid #424b61;border-radius:8px;margin-top:7px}
 .compress-box input[type=range]{width:100%;accent-color:#9b7aff;margin-top:10px}
 .compress-box input[type=checkbox]{accent-color:#9b7aff}
 .compress-row{margin:13px 0}
 .compress-buttons{display:flex;gap:8px;margin-top:15px}
 .compress-buttons button{flex:1}
-.compress-preview{
- width:100%;
- max-height:190px;
- object-fit:contain;
- background:#101521;
- border-radius:10px;
- margin-top:12px;
- display:none;
-}
-.compress-stats{
- background:#101521;
- border-radius:10px;
- padding:12px;
- margin-top:12px;
- font-size:12px;
- line-height:1.9;
- color:#cbd0dc;
- display:none;
-}
+.compress-preview{width:100%;max-height:190px;object-fit:contain;background:#101521;border-radius:10px;margin-top:12px;display:none}
+.compress-stats{background:#101521;border-radius:10px;padding:12px;margin-top:12px;font-size:12px;line-height:1.9;color:#cbd0dc;display:none}
 .compress-stats b{color:#fff}
 .compress-result{color:#a78bfa;font-weight:bold}
 .compress-box button:disabled{opacity:.4}
@@ -120,7 +72,25 @@ button:active,.tool.active{background:#7651d5}
 <body>
 
 <header class="top">
- <div class="brand">ImagePro <span>Studio 5.5</span></div>
+ <div class="brand">
+  <svg class="brand-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+   <defs>
+    <linearGradient id="logoGradient" x1="0" y1="0" x2="1" y2="1">
+     <stop offset="0%" stop-color="#c4b5fd"/>
+     <stop offset="100%" stop-color="#7651d5"/>
+    </linearGradient>
+   </defs>
+   <rect x="3" y="3" width="94" height="94" rx="25" fill="#25213c"/>
+   <path d="M50 13 L57 35 L79 22 L68 44 L89 50 L68 57 L79 79 L57 68 L50 89 L43 68 L21 79 L32 57 L11 50 L32 43 L21 21 L43 32 Z" fill="url(#logoGradient)"/>
+   <circle cx="50" cy="50" r="15" fill="#19152b"/>
+   <circle cx="50" cy="50" r="8" fill="#fff"/>
+   <circle cx="73" cy="27" r="5" fill="#fff"/>
+  </svg>
+  <div class="brand-name">
+   Image<span>Pro</span>
+   <small style="display:block;font-size:9px;color:#9ca3b5;font-weight:normal;letter-spacing:1.5px">PHOTO EDITOR STUDIO</small>
+  </div>
+ </div>
  <div class="actions">
   <button onclick="undo()">↶</button>
   <button onclick="redo()">↷</button>
@@ -136,7 +106,6 @@ button:active,.tool.active{background:#7651d5}
   </div>
   <div class="hint">Ketuk objek untuk memilih • Dua jari untuk memperbesar • Tarik titik sudut untuk mengubah ukuran</div>
  </section>
-
  <nav class="toolbar">
   <button class="tool" data-tool="photo"><span>📷</span>Foto</button>
   <button class="tool" data-tool="crop"><span>✂️</span>Crop</button>
@@ -148,7 +117,6 @@ button:active,.tool.active{background:#7651d5}
   <button class="tool" data-tool="resize"><span>↔️</span>Ukuran</button>
   <button class="tool" data-tool="rotate"><span>🔄</span>Putar</button>
  </nav>
-
  <section class="panel" id="panel"><div id="panelContent"></div></section>
 </main>
 
@@ -156,17 +124,14 @@ button:active,.tool.active{background:#7651d5}
 <input id="fileOverlay" type="file" accept="image/*">
 <input id="fileBg" type="file" accept="image/*">
 
-<!-- JENDELA KOMPRES GAMBAR -->
 <div class="compressor" id="compressor">
  <div class="compress-box">
   <h2>📦 Kompres Gambar</h2>
   <div class="desc">Perkecil ukuran file gambar langsung di perangkat. Gambar tidak dikirim ke server. Kompres ulang selalu menggunakan foto asli.</div>
-
   <div class="compress-row">
    <label>Pilih gambar</label>
    <input id="compressFile" type="file" accept="image/*" style="display:block;width:100%;margin-top:8px;color:#ddd;font-size:12px">
   </div>
-
   <div class="compress-row">
    <label>Mode kompres</label>
    <select id="compressFormat">
@@ -176,7 +141,6 @@ button:active,.tool.active{background:#7651d5}
     <option value="image/png">PNG</option>
    </select>
   </div>
-
   <div class="compress-row">
    <label>Target ukuran file</label>
    <select id="compressTarget">
@@ -189,17 +153,14 @@ button:active,.tool.active{background:#7651d5}
     <option value="custom">Ukuran khusus</option>
    </select>
   </div>
-
   <div class="compress-row" id="customTargetRow" style="display:none">
    <label>Target khusus (KB)</label>
    <input id="customTarget" type="number" min="5" max="50000" value="100">
   </div>
-
   <div class="compress-row">
    <label>Kualitas maksimal: <b id="qualityValue">80%</b></label>
    <input id="compressQuality" type="range" min="10" max="100" value="80">
   </div>
-
   <div class="compress-row">
    <label>Ukuran maksimal gambar</label>
    <select id="compressMax">
@@ -211,16 +172,13 @@ button:active,.tool.active{background:#7651d5}
     <option value="800">800 piksel</option>
    </select>
   </div>
-
   <div class="compress-row">
    <label style="display:flex;align-items:center;gap:8px">
     <input type="checkbox" id="compressKeep" checked>
     Pertahankan rasio gambar
    </label>
   </div>
-
   <img id="compressPreview" class="compress-preview" alt="Pratinjau hasil kompres">
-
   <div id="compressStats" class="compress-stats">
    Ukuran asli: <b id="originalSize">-</b><br>
    Ukuran hasil: <b id="resultSize">-</b><br>
@@ -230,7 +188,6 @@ button:active,.tool.active{background:#7651d5}
    Penghematan: <b id="savingValue">-</b><br>
    <div id="compressMessage" class="compress-result"></div>
   </div>
-
   <div class="compress-buttons">
    <button onclick="closeCompressor()">Tutup</button>
    <button class="primary" id="compressButton" onclick="compressImage()">Kompres</button>
@@ -325,7 +282,6 @@ function drawSelection(b){
  });
  ctx.restore();
 }
-
 function drawCropOverlay(){
  if(!cropRect)return;
  const r=cropRect;
@@ -335,29 +291,24 @@ function drawCropOverlay(){
  ctx.fillRect(0,r.y+r.h,canvas.width,canvas.height-(r.y+r.h));
  ctx.fillRect(0,r.y,r.x,r.h);
  ctx.fillRect(r.x+r.w,r.y,canvas.width-(r.x+r.w),r.h);
-
  ctx.strokeStyle='#fff';ctx.lineWidth=3;
  ctx.setLineDash([10,7]);
  ctx.strokeRect(r.x,r.y,r.w,r.h);
  ctx.setLineDash([]);
-
  [[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]].forEach(([x,y])=>{
   ctx.fillStyle='#fff';ctx.strokeStyle='#7651d5';ctx.lineWidth=2;
   ctx.fillRect(x-9,y-9,18,18);ctx.strokeRect(x-9,y-9,18,18);
  });
  ctx.restore();
 }
-
 function draw(){
  ctx.clearRect(0,0,canvas.width,canvas.height);
  ctx.fillStyle=background;ctx.fillRect(0,0,canvas.width,canvas.height);
-
  if(bgImage){
   const r=Math.max(canvas.width/bgImage.width,canvas.height/bgImage.height);
   const w=bgImage.width*r,h=bgImage.height*r;
   ctx.drawImage(bgImage,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
  }
-
  if(photo){
   const b=photoBounds();
   ctx.save();
@@ -374,7 +325,6 @@ function draw(){
   ctx.restore();
   if(selected?.type==='photo')drawSelection(b);
  }
-
  if(overlay){
   const b=overlayBounds();
   ctx.save();ctx.globalAlpha=overlayOpacity;
@@ -382,14 +332,12 @@ function draw(){
   ctx.restore();
   if(selected?.type==='overlay')drawSelection(b);
  }
-
  texts.forEach((t,i)=>{
   ctx.save();
   ctx.globalAlpha=t.opacity;
   ctx.translate(t.x,t.y);
   ctx.font=`${t.italic?'italic ':''}${t.bold?'bold ':'normal '}${t.size}px ${t.font||'Arial'}`;
   ctx.textAlign='center';ctx.textBaseline='middle';
-
   if(t.bgEnabled){
    const metrics=ctx.measureText(t.text);
    const pad=t.bgPadding||12;
@@ -402,7 +350,6 @@ function draw(){
    ctx.fill();
    ctx.globalAlpha=t.opacity;
   }
-
   if(t.style==='3d'){
    for(let n=8;n>0;n--){ctx.fillStyle='#38206f';ctx.fillText(t.text,n*2,n*2)}
    ctx.fillStyle=t.color;ctx.fillText(t.text,0,0);
@@ -423,7 +370,6 @@ function draw(){
   }else{
    ctx.fillStyle=t.color;ctx.fillText(t.text,0,0);
   }
-
   if(t.underline){
    const w=ctx.measureText(t.text).width;
    ctx.shadowBlur=0;ctx.strokeStyle=t.color;
@@ -433,10 +379,8 @@ function draw(){
   ctx.restore();
   if(selected?.type==='text'&&selected.index===i)drawSelection(textBounds(t));
  });
-
  if(cropMode&&cropRect)drawCropOverlay();
 }
-
 function loadImage(file,callback){
  if(!file)return;
  const url=URL.createObjectURL(file),img=new Image();
@@ -451,7 +395,6 @@ function fitCanvas(img){
  canvas.width=w;canvas.height=h;
  photoZoom=1;photoX=0;photoY=0;
 }
-
 document.getElementById('filePhoto').onchange=e=>{
  loadImage(e.target.files[0],img=>{
   photo=img;fitCanvas(img);
@@ -479,14 +422,12 @@ function openTool(tool){
  document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('active',b.dataset.tool===tool));
  panel.classList.add('show');
  let h='';
-
  if(tool==='photo'){
   h=`<h3>Foto utama</h3>
   <div class="row"><button class="primary" onclick="document.getElementById('filePhoto').click()">Pilih Foto</button><button onclick="zoomPhoto(1.15)">Zoom +</button><button onclick="zoomPhoto(.87)">Zoom −</button><button onclick="resetPhoto()">Reset</button></div>
   <div class="row"><label>Transparansi foto</label><input type="range" min="0" max="100" value="${photoOpacity*100}" oninput="photoOpacity=this.value/100;draw()" onchange="saveHistory()"><b>${Math.round(photoOpacity*100)}%</b></div>
   <p class="small">Ketuk foto pada kanvas untuk memilihnya. Gunakan dua jari untuk zoom.</p>`;
  }
-
  if(tool==='crop'){
   cropMode=true;
   if(!cropRect)cropRect={x:canvas.width*.1,y:canvas.height*.1,w:canvas.width*.8,h:canvas.height*.8};
@@ -495,27 +436,22 @@ function openTool(tool){
   <div class="row"><button class="primary" onclick="applyCrop()">Terapkan Crop</button><button onclick="cancelCrop()">Batal</button></div>
   <p class="small">Geser bagian dalam bingkai untuk memindahkan crop. Tarik empat kotak sudut untuk mengubah ukurannya.</p>`;
  }
-
  if(tool==='text'){
   h=`<h3>Alat teks</h3>
   <div class="row"><input id="textInput" type="text" placeholder="Tulis teks..."><button class="primary" onclick="addText()">Tambah</button></div>
   <div class="row"><label>Ukuran</label><input id="textSize" type="range" min="12" max="250" value="55" oninput="changeTextSize(this.value)" onchange="saveHistory()"></div>
   <div class="row"><label>Warna teks</label><input id="textColor" type="color" value="#ffffff" oninput="changeTextColor(this.value)" onchange="saveHistory()"></div>
-  <div class="row"><label>Jenis font</label>
-   <select id="textFont" onchange="changeTextFont(this.value)">
-    <option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Verdana">Verdana</option><option value="Impact">Impact</option><option value="Courier New">Courier New</option><option value="Trebuchet MS">Trebuchet MS</option><option value="Times New Roman">Times New Roman</option>
-   </select>
-  </div>
+  <div class="row"><label>Jenis font</label><select id="textFont" onchange="changeTextFont(this.value)">
+   <option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Verdana">Verdana</option><option value="Impact">Impact</option><option value="Courier New">Courier New</option><option value="Trebuchet MS">Trebuchet MS</option><option value="Times New Roman">Times New Roman</option>
+  </select></div>
   <div class="row">
    <button id="boldButton" class="toggle" onclick="toggleTextFlag('bold')">B Tebal</button>
    <button id="italicButton" class="toggle" onclick="toggleTextFlag('italic')"><i>Miring</i></button>
    <button id="underlineButton" class="toggle" onclick="toggleTextFlag('underline')"><u>Garis bawah</u></button>
   </div>
-  <div class="row"><label>Gaya efek</label>
-   <select id="textStyle" onchange="changeTextStyle(this.value)">
-    <option value="normal">Normal</option><option value="3d">3D</option><option value="neon">Neon</option><option value="gold">Gold</option><option value="outline">Outline</option><option value="shadow">Shadow</option>
-   </select>
-  </div>
+  <div class="row"><label>Gaya efek</label><select id="textStyle" onchange="changeTextStyle(this.value)">
+   <option value="normal">Normal</option><option value="3d">3D</option><option value="neon">Neon</option><option value="gold">Gold</option><option value="outline">Outline</option><option value="shadow">Shadow</option>
+  </select></div>
   <h3 style="margin-top:15px">Latar belakang teks</h3>
   <div class="row"><label>Aktifkan latar</label><input id="textBgEnabled" type="checkbox" onchange="changeTextBgEnabled(this.checked)"></div>
   <div class="row"><label>Warna latar</label><input id="textBgColor" type="color" value="#000000" oninput="changeTextBgColor(this.value)" onchange="saveHistory()"></div>
@@ -526,7 +462,6 @@ function openTool(tool){
   <div class="row"><button onclick="deleteText()">Hapus teks</button></div>
   <p class="small">Pilih teks dengan mengetuknya. Pengaturan warna, font, gaya, dan latar diterapkan pada teks yang sedang dipilih.</p>`;
  }
-
  if(tool==='overlay'){
   h=`<h3>Overlay / Lapisan gambar</h3>
   <div class="row"><button class="primary" onclick="document.getElementById('fileOverlay').click()">Pilih Overlay</button><button onclick="deleteOverlay()">Hapus Overlay</button></div>
@@ -534,7 +469,6 @@ function openTool(tool){
   <div class="row"><label>Ukuran</label><input type="range" min="5" max="200" value="${overlayScale*100}" oninput="overlayScale=this.value/100;draw()" onchange="saveHistory()"></div>
   <p class="small">Ketuk overlay untuk memilih. Geser dengan satu jari, tarik titik sudut, atau gunakan dua jari untuk zoom.</p>`;
  }
-
  if(tool==='adjust'){
   h=`<h3>Filter dan penyesuaian</h3>
   <div class="row"><label>Terang</label><input type="range" min="20" max="200" value="${brightness}" oninput="brightness=+this.value;draw()" onchange="saveHistory()"></div>
@@ -543,7 +477,6 @@ function openTool(tool){
   <div class="row"><button onclick="setFilter('none')">Normal</button><button onclick="setFilter('grayscale')">Hitam Putih</button><button onclick="setFilter('sepia')">Sepia</button><button onclick="setFilter('vintage')">Vintage</button></div>
   <button onclick="resetAdjust()">Reset Filter</button>`;
  }
-
  if(tool==='erase'){
   h=`<h3>Penghapus manual</h3>
   <div class="row"><label>Ukuran kuas</label><input type="range" min="5" max="120" value="${eraseSize}" oninput="eraseSize=+this.value"></div>
@@ -551,24 +484,20 @@ function openTool(tool){
   <button onclick="erasing=false;draw();saveHistory()">Selesai</button>
   <p class="small">Penghapus manual menggunakan warna latar. Belum mendukung penghapusan objek otomatis dengan AI.</p>`;
  }
-
  if(tool==='background'){
   h=`<h3>Latar belakang</h3>
   <div class="row"><label>Warna</label><input type="color" value="${background}" onchange="background=this.value;draw();saveHistory()"></div>
   <div class="row"><button class="primary" onclick="document.getElementById('fileBg').click()">Pilih Foto Latar</button><button onclick="bgImage=null;draw();saveHistory()">Hapus Foto Latar</button></div>`;
  }
-
  if(tool==='resize'){
   h=`<h3>Ukuran kanvas</h3>
   <div class="row"><label>Lebar</label><input id="newW" type="number" value="${canvas.width}"><label>Tinggi</label><input id="newH" type="number" value="${canvas.height}"></div>
   <button class="primary" onclick="resizeCanvas()">Terapkan</button>`;
  }
-
  if(tool==='rotate'){
   h=`<h3>Putar dan balik foto</h3>
   <div class="row"><button onclick="rotatePhoto(-90)">Putar kiri</button><button onclick="rotatePhoto(90)">Putar kanan</button><button onclick="flipPhoto('x')">Balik horizontal</button><button onclick="flipPhoto('y')">Balik vertikal</button></div>`;
  }
-
  panelContent.innerHTML=h;
  if(tool==='text')syncTextControls();
  draw();
@@ -581,19 +510,14 @@ function syncTextControls(){
  const ids=['textSize','textColor','textFont','textStyle','textOpacity','textBgEnabled','textBgColor','textBgOpacity','textBgPadding','textBgRadius'];
  ids.forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=!t});
  if(!t)return;
-
  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v};
- set('textSize',t.size);
- set('textColor',t.color);
- set('textFont',t.font||'Arial');
- set('textStyle',t.style||'normal');
+ set('textSize',t.size);set('textColor',t.color);
+ set('textFont',t.font||'Arial');set('textStyle',t.style||'normal');
  set('textOpacity',Math.round(t.opacity*100));
- set('textBgEnabled',t.bgEnabled?'on':'off');
  const check=document.getElementById('textBgEnabled');if(check)check.checked=!!t.bgEnabled;
  set('textBgColor',t.bgColor||'#000000');
  set('textBgOpacity',Math.round((t.bgOpacity??.85)*100));
- set('textBgPadding',t.bgPadding??12);
- set('textBgRadius',t.bgRadius??8);
+ set('textBgPadding',t.bgPadding??12);set('textBgRadius',t.bgRadius??8);
  const op=document.getElementById('textOpacityValue');if(op)op.textContent=Math.round(t.opacity*100)+'%';
  const bgop=document.getElementById('textBgOpacityValue');if(bgop)bgop.textContent=Math.round((t.bgOpacity??.85)*100)+'%';
  ['bold','italic','underline'].forEach(flag=>{
@@ -601,11 +525,9 @@ function syncTextControls(){
   if(el)el.classList.toggle('active',!!t[flag]);
  });
 }
-
 function currentText(){return selected?.type==='text'?texts[selected.index]:null}
 function zoomPhoto(f){photoZoom=Math.max(.2,Math.min(5,photoZoom*f));draw();saveHistory()}
 function resetPhoto(){photoZoom=1;photoX=photoY=0;draw();saveHistory()}
-
 function addText(){
  const value=document.getElementById('textInput').value.trim();
  if(!value)return;
@@ -619,7 +541,6 @@ function addText(){
  selected={type:'text',index:texts.length-1};
  saveHistory();draw();syncTextControls();
 }
-
 function changeTextSize(v){const t=currentText();if(!t)return;t.size=+v;draw()}
 function changeTextOpacity(v){
  const t=currentText();if(!t)return;
@@ -642,7 +563,6 @@ function changeTextBgOpacity(v){
 }
 function changeTextBgPadding(v){const t=currentText();if(!t)return;t.bgPadding=+v;draw()}
 function changeTextBgRadius(v){const t=currentText();if(!t)return;t.bgRadius=+v;draw()}
-
 function deleteText(){
  if(!currentText())return;
  texts.splice(selected.index,1);selected=null;
@@ -651,7 +571,6 @@ function deleteText(){
 function deleteOverlay(){overlay=null;if(selected?.type==='overlay')selected=null;draw();saveHistory()}
 function setFilter(v){filterName=v;draw();saveHistory()}
 function resetAdjust(){brightness=contrast=saturation=100;filterName='none';draw();saveHistory()}
-
 function resizeCanvas(){
  const w=+document.getElementById('newW').value,h=+document.getElementById('newH').value;
  if(w<100||h<100||w>4000||h>4000)return alert('Ukuran harus 100–4000 piksel.');
@@ -659,7 +578,6 @@ function resizeCanvas(){
 }
 function rotatePhoto(d){rotation=(rotation+d)%360;draw();saveHistory()}
 function flipPhoto(a){if(a==='x')flipX*=-1;else flipY*=-1;draw();saveHistory()}
-
 function setCropRatio(w,h){
  if(!cropRect)return;
  let cw=canvas.width*.8,ch=cw/(w/h);
@@ -667,9 +585,7 @@ function setCropRatio(w,h){
  cropRect={x:(canvas.width-cw)/2,y:(canvas.height-ch)/2,w:cw,h:ch};
  draw();
 }
-function cancelCrop(){
- cropMode=false;cropRect=null;draw();
-}
+function cancelCrop(){cropMode=false;cropRect=null;draw()}
 function cropHandleAt(p){
  if(!cropRect)return -1;
  const r=cropRect;
@@ -682,7 +598,6 @@ function cropHandleAt(p){
 function applyCrop(){
  if(!cropRect)return alert('Area crop belum tersedia.');
  if(!photo)return alert('Pilih foto terlebih dahulu.');
-
  const r={
   x:Math.max(0,Math.floor(cropRect.x)),
   y:Math.max(0,Math.floor(cropRect.y)),
@@ -690,23 +605,16 @@ function applyCrop(){
   h:Math.min(canvas.height-Math.floor(cropRect.y),Math.ceil(cropRect.h))
  };
  if(r.w<10||r.h<10)return alert('Area crop terlalu kecil.');
-
  const oldSelected=selected;
- cropMode=false;
- selected=null;
- draw();
-
+ cropMode=false;selected=null;draw();
  const output=document.createElement('canvas');
  output.width=r.w;output.height=r.h;
  const out=output.getContext('2d');
  out.drawImage(canvas,r.x,r.y,r.w,r.h,0,0,r.w,r.h);
-
  const data=output.toDataURL('image/png');
  const result=new Image();
-
  result.onload=()=>{
-  photo=result;
-  canvas.width=r.w;canvas.height=r.h;
+  photo=result;canvas.width=r.w;canvas.height=r.h;
   photoZoom=1;photoX=0;photoY=0;photoOpacity=1;
   rotation=0;flipX=1;flipY=1;
   brightness=100;contrast=100;saturation=100;filterName='none';
@@ -721,7 +629,6 @@ function applyCrop(){
  };
  result.src=data;
 }
-
 function point(e){
  const r=canvas.getBoundingClientRect();
  return {x:(e.clientX-r.left)/r.width*canvas.width,y:(e.clientY-r.top)/r.height*canvas.height};
@@ -797,16 +704,11 @@ function eraseAt(p){
  ctx.beginPath();ctx.arc(p.x,p.y,eraseSize,0,Math.PI*2);ctx.fill();
  ctx.restore();
 }
-
 canvas.addEventListener('pointerdown',e=>{
  e.preventDefault();
  canvas.setPointerCapture(e.pointerId);
  const p=point(e);pointers.set(e.pointerId,p);
-
- if(erasing&&pointers.size===1){
-  eraseAt(p);lastErase=p;return;
- }
-
+ if(erasing&&pointers.size===1){eraseAt(p);lastErase=p;return}
  if(pointers.size===1){
   if(cropMode&&cropRect){
    const handle=cropHandleAt(p);
@@ -814,18 +716,14 @@ canvas.addEventListener('pointerdown',e=>{
     gesture={type:'cropResize',handle,start:p,initial:{...cropRect}};
    }else if(hitBox(p,cropRect)){
     gesture={type:'crop',start:p,initial:{...cropRect}};
-   }else{
-    gesture=null;
-   }
+   }else{gesture=null}
    return;
   }
-
   const b=selectedBounds();
   if(selected&&hitHandle(p,b)){
    gesture={type:'resize',start:p,initialScale:getScaleValue()};
    return;
   }
-
   const hit=hitObject(p);
   if(hit){
    selected=hit;
@@ -837,19 +735,13 @@ canvas.addEventListener('pointerdown',e=>{
   }
  }else if(pointers.size===2&&selected){
   const pts=[...pointers.values()];
-  gesture={
-   type:'pinch',
-   startDistance:Math.max(1,dist(pts[0],pts[1])),
-   initialScale:getScaleValue()
-  };
+  gesture={type:'pinch',startDistance:Math.max(1,dist(pts[0],pts[1])),initialScale:getScaleValue()};
  }
 });
-
 canvas.addEventListener('pointermove',e=>{
  if(!pointers.has(e.pointerId))return;
  e.preventDefault();
  const p=point(e);pointers.set(e.pointerId,p);
-
  if(erasing&&pointers.size===1){
   if(lastErase){
    ctx.save();ctx.strokeStyle=background;ctx.lineWidth=eraseSize*2;
@@ -859,43 +751,35 @@ canvas.addEventListener('pointermove',e=>{
   }
   lastErase=p;return;
  }
-
  if(pointers.size>=2&&gesture?.type==='pinch'&&selected){
   const pts=[...pointers.values()].slice(0,2);
   const ratio=dist(pts[0],pts[1])/gesture.startDistance;
   setScaleValue(gesture.initialScale*ratio);
   draw();return;
  }
-
  if(!gesture)return;
-
  if(gesture.type==='pending'){
   const dx=p.x-gesture.start.x,dy=p.y-gesture.start.y;
   if(Math.hypot(dx,dy)>5){
    gesture.moved=true;
    const c=getSelectedCenter();
    setSelectedCenter(c.x+dx,c.y+dy);
-   gesture.start=p;
-   draw();
+   gesture.start=p;draw();
   }
- }
- else if(gesture.type==='resize'){
+ }else if(gesture.type==='resize'){
   const dx=p.x-gesture.start.x,dy=p.y-gesture.start.y;
   const movement=(dx+dy)/2;
   const factor=Math.max(.1,1+movement/Math.max(50,canvas.width*.3));
   setScaleValue(Math.max(.03,gesture.initialScale*factor));
   draw();
- }
- else if(gesture.type==='crop'){
+ }else if(gesture.type==='crop'){
   const r=gesture.initial;
   let x=r.x+(p.x-gesture.start.x);
   let y=r.y+(p.y-gesture.start.y);
   x=Math.max(0,Math.min(canvas.width-r.w,x));
   y=Math.max(0,Math.min(canvas.height-r.h,y));
-  cropRect={...r,x,y};
-  draw();
- }
- else if(gesture.type==='cropResize'){
+  cropRect={...r,x,y};draw();
+ }else if(gesture.type==='cropResize'){
   const r=gesture.initial;
   const dx=p.x-gesture.start.x,dy=p.y-gesture.start.y;
   let left=r.x,right=r.x+r.w,top=r.y,bottom=r.y+r.h;
@@ -904,16 +788,13 @@ canvas.addEventListener('pointermove',e=>{
   if(gesture.handle===1){right=Math.max(left+min,Math.min(canvas.width,r.x+r.w+dx));top=Math.min(bottom-min,Math.max(0,r.y+dy))}
   if(gesture.handle===2){left=Math.min(right-min,Math.max(0,r.x+dx));bottom=Math.max(top+min,Math.min(canvas.height,r.y+r.h+dy))}
   if(gesture.handle===3){right=Math.max(left+min,Math.min(canvas.width,r.x+r.w+dx));bottom=Math.max(top+min,Math.min(canvas.height,r.y+r.h+dy))}
-  cropRect={x:left,y:top,w:right-left,h:bottom-top};
-  draw();
+  cropRect={x:left,y:top,w:right-left,h:bottom-top};draw();
  }
 });
-
 function finishPointer(e){
  if(pointers.has(e.pointerId))pointers.delete(e.pointerId);
  if(pointers.size===0){
-  gesture=null;lastErase=null;
-  saveHistory();
+  gesture=null;lastErase=null;saveHistory();
  }else if(pointers.size===1&&selected&&!cropMode){
   const remaining=[...pointers.values()][0];
   gesture={type:'pending',start:remaining,moved:false};
@@ -934,10 +815,7 @@ function exportImage(){
  link.href=canvas.toDataURL(mime,.92);link.click();
 }
 
-/* ==========================================
-   SMART COMPRESSOR + KOMPRES ULANG
-========================================== */
-
+/* SMART COMPRESSOR */
 let compressedBlob=null;
 let compressedURL=null;
 let originalCompressFile=null;
@@ -956,91 +834,60 @@ const downloadCompressed=document.getElementById('downloadCompressed');
 const retryCompress=document.getElementById('retryCompress');
 const compressTarget=document.getElementById('compressTarget');
 
-function openCompressor(){
- compressor.classList.add('show');
-}
-
-function closeCompressor(){
- compressor.classList.remove('show');
-}
-
-compressor.addEventListener('click',e=>{
- if(e.target===compressor)closeCompressor();
-});
+function openCompressor(){compressor.classList.add('show')}
+function closeCompressor(){compressor.classList.remove('show')}
+compressor.addEventListener('click',e=>{if(e.target===compressor)closeCompressor()});
 
 function formatBytes(bytes){
  if(bytes<1024)return bytes+' B';
  if(bytes<1024*1024)return (bytes/1024).toFixed(1)+' KB';
  return (bytes/(1024*1024)).toFixed(2)+' MB';
 }
-
 function resetCompressedResult(){
  compressedBlob=null;
-
- if(compressedURL){
-  URL.revokeObjectURL(compressedURL);
-  compressedURL=null;
- }
-
+ if(compressedURL){URL.revokeObjectURL(compressedURL);compressedURL=null}
  compressPreview.removeAttribute('src');
  compressPreview.style.display='none';
  compressStats.style.display='none';
  downloadCompressed.disabled=true;
  retryCompress.disabled=true;
 }
-
 function getTargetBytes(){
  if(compressTarget.value==='custom'){
   const kb=Number(document.getElementById('customTarget').value);
-  if(!Number.isFinite(kb)||kb<5||kb>50000){
-   throw new Error('Target khusus harus antara 5 sampai 50000 KB.');
-  }
+  if(!Number.isFinite(kb)||kb<5||kb>50000)throw new Error('Target khusus harus antara 5 sampai 50000 KB.');
   return kb*1024;
  }
  return Number(compressTarget.value)||0;
 }
-
 compressTarget.addEventListener('change',()=>{
- document.getElementById('customTargetRow').style.display=
-  compressTarget.value==='custom'?'block':'none';
+ document.getElementById('customTargetRow').style.display=compressTarget.value==='custom'?'block':'none';
 });
-
 compressQuality.addEventListener('input',()=>{
- document.getElementById('qualityValue').textContent=
-  compressQuality.value+'%';
+ document.getElementById('qualityValue').textContent=compressQuality.value+'%';
 });
-
 compressFormat.addEventListener('change',()=>{
  compressQuality.disabled=compressFormat.value==='image/png';
 });
-
 compressFile.addEventListener('change',()=>{
  resetCompressedResult();
-
  const file=compressFile.files[0];
  if(!file)return;
-
  if(!file.type.startsWith('image/')){
   alert('Silakan pilih file gambar.');
-  compressFile.value='';
-  originalCompressFile=null;
-  return;
+  compressFile.value='';originalCompressFile=null;return;
  }
-
  originalCompressFile=file;
  originalCompressName=file.name.replace(/\.[^.]+$/,'')||'image';
  retryCompress.disabled=false;
 });
-
 function canvasBlob(canvas,mime,quality){
  return new Promise((resolve,reject)=>{
   canvas.toBlob(blob=>{
-   if(blob)resolve(blob);
-   else reject(new Error('Browser gagal membuat gambar.'));
+   if(blob)resolve(blob);else reject(new Error('Browser gagal membuat gambar.'));
   },mime,quality);
  });
 }
-
 function loadCompressBitmap(file){
  return new Promise((resolve,reject)=>{
   if(typeof createImageBitmap==='function'){
@@ -1052,228 +899,114 @@ function loadCompressBitmap(file){
   loadWithImageElement(file).then(resolve).catch(reject);
  });
 }
-
 function loadWithImageElement(file){
  return new Promise((resolve,reject)=>{
   const url=URL.createObjectURL(file);
   const img=new Image();
-
-  img.onload=()=>{
-   URL.revokeObjectURL(url);
-   resolve(img);
-  };
-
-  img.onerror=()=>{
-   URL.revokeObjectURL(url);
-   reject(new Error('Gambar tidak bisa dibuka.'));
-  };
-
+  img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Gambar tidak bisa dibuka.'))};
   img.src=url;
  });
 }
-
 async function makeCompressCandidate(bitmap,width,height,mime,quality){
  const output=document.createElement('canvas');
- output.width=width;
- output.height=height;
-
+ output.width=width;output.height=height;
  const c=output.getContext('2d');
  if(!c)throw new Error('Canvas tidak tersedia.');
-
  if(mime==='image/jpeg'){
-  c.fillStyle='#ffffff';
-  c.fillRect(0,0,width,height);
+  c.fillStyle='#ffffff';c.fillRect(0,0,width,height);
  }
-
  c.drawImage(bitmap,0,0,width,height);
-
- const blob=await canvasBlob(
-  output,
-  mime,
-  mime==='image/png'?undefined:quality
- );
-
+ const blob=await canvasBlob(output,mime,mime==='image/png'?undefined:quality);
  if(blob.type!==mime)return null;
-
  return blob;
 }
-
 async function compressImage(){
- if(!originalCompressFile){
-  return alert('Pilih gambar terlebih dahulu.');
- }
+ if(!originalCompressFile)return alert('Pilih gambar terlebih dahulu.');
  await performCompression();
 }
-
 async function retryCompression(){
- if(!originalCompressFile){
-  return alert('Pilih gambar asli terlebih dahulu.');
- }
+ if(!originalCompressFile)return alert('Pilih gambar asli terlebih dahulu.');
  await performCompression();
 }
-
 async function performCompression(){
  const file=originalCompressFile;
  if(!file)return;
-
  const runId=++compressionRun;
-
  compressButton.disabled=true;
  retryCompress.disabled=true;
  downloadCompressed.disabled=true;
  compressButton.textContent='Memproses...';
-
  let bitmap=null;
-
  try{
   const targetBytes=getTargetBytes();
-
   bitmap=await loadCompressBitmap(file);
-
   const originalWidth=bitmap.width;
   const originalHeight=bitmap.height;
-
-  if(!originalWidth||!originalHeight){
-   throw new Error('Dimensi gambar tidak valid.');
-  }
-
-  let width=originalWidth;
-  let height=originalHeight;
-
+  if(!originalWidth||!originalHeight)throw new Error('Dimensi gambar tidak valid.');
+  let width=originalWidth,height=originalHeight;
   const maxSize=Number(compressMax.value);
-
   if(maxSize>0&&Math.max(width,height)>maxSize){
    const ratio=maxSize/Math.max(width,height);
    width=Math.max(1,Math.round(width*ratio));
    height=Math.max(1,Math.round(height*ratio));
   }
-
   const qualityTop=Number(compressQuality.value)/100;
   const selectedFormat=compressFormat.value;
-
   let formats=[];
-
   if(selectedFormat==='smart'){
-   // Format otomatis menjaga transparansi PNG.
-   if(file.type==='image/png'){
-    formats=['image/webp','image/png'];
-   }else if(file.type==='image/jpeg'){
-    formats=['image/webp','image/jpeg'];
-   }else if(file.type==='image/webp'){
-    formats=['image/webp'];
-   }else{
-    formats=['image/webp'];
-   }
-  }else{
-   formats=[selectedFormat];
-  }
-
+   if(file.type==='image/png')formats=['image/webp','image/png'];
+   else if(file.type==='image/jpeg')formats=['image/webp','image/jpeg'];
+   else if(file.type==='image/webp')formats=['image/webp'];
+   else formats=['image/webp'];
+  }else{formats=[selectedFormat]}
   formats=[...new Set(formats)];
-
-  const qualities=[
-   qualityTop,
-   Math.min(qualityTop,.75),
-   Math.min(qualityTop,.65),
-   Math.min(qualityTop,.55),
-   Math.min(qualityTop,.45),
-   .35,
-   .25
-  ].filter((v,i,a)=>a.indexOf(v)===i&&v>0);
-
+  const qualities=[qualityTop,Math.min(qualityTop,.75),Math.min(qualityTop,.65),Math.min(qualityTop,.55),Math.min(qualityTop,.45),.35,.25].filter((v,i,a)=>a.indexOf(v)===i&&v>0);
   let candidates=[];
-
   for(const mime of formats){
    const levels=mime==='image/png'?[1]:qualities;
-
    for(const q of levels){
-    const blob=await makeCompressCandidate(
-     bitmap,width,height,mime,q
-    );
-
-    if(blob&&blob.size<file.size){
-     candidates.push({
-      blob,
-      mime,
-      quality:q,
-      width,
-      height
-     });
-    }
-
-    if(blob&&targetBytes>0&&blob.size<=targetBytes){
-     break;
-    }
+    const blob=await makeCompressCandidate(bitmap,width,height,mime,q);
+    if(blob&&blob.size<file.size)candidates.push({blob,mime,quality:q,width,height});
+    if(blob&&targetBytes>0&&blob.size<=targetBytes)break;
    }
   }
-
   if(bitmap.close)bitmap.close();
   bitmap=null;
-
   if(runId!==compressionRun)return;
-
   candidates.sort((a,b)=>a.blob.size-b.blob.size);
-
   let chosen=candidates[0]||null;
   let usingOriginal=false;
-
-  if(!chosen){
-   compressedBlob=file;
-   usingOriginal=true;
-  }else{
-   compressedBlob=chosen.blob;
-  }
-
+  if(!chosen){compressedBlob=file;usingOriginal=true}
+  else{compressedBlob=chosen.blob}
   if(compressedURL)URL.revokeObjectURL(compressedURL);
   compressedURL=URL.createObjectURL(compressedBlob);
-
   compressPreview.src=compressedURL;
   compressPreview.style.display='block';
-
   const resultSize=compressedBlob.size;
   const difference=file.size-resultSize;
   const percentage=file.size>0?(difference/file.size)*100:0;
-
   const resultWidth=usingOriginal?originalWidth:chosen.width;
   const resultHeight=usingOriginal?originalHeight:chosen.height;
-
-  document.getElementById('originalSize').textContent=
-   formatBytes(file.size);
-
-  document.getElementById('resultSize').textContent=
-   formatBytes(resultSize);
-
-  document.getElementById('resultDimensions').textContent=
-   resultWidth+' × '+resultHeight+' piksel';
-
-  document.getElementById('resultFormat').textContent=
-   usingOriginal?(file.type||'Format asli'):chosen.mime.replace('image/','').toUpperCase();
-
-  document.getElementById('targetStatus').textContent=
-   targetBytes>0?formatBytes(targetBytes):'Sekecil mungkin';
-
+  document.getElementById('originalSize').textContent=formatBytes(file.size);
+  document.getElementById('resultSize').textContent=formatBytes(resultSize);
+  document.getElementById('resultDimensions').textContent=resultWidth+' × '+resultHeight+' piksel';
+  document.getElementById('resultFormat').textContent=usingOriginal?(file.type||'Format asli'):chosen.mime.replace('image/','').toUpperCase();
+  document.getElementById('targetStatus').textContent=targetBytes>0?formatBytes(targetBytes):'Sekecil mungkin';
   if(usingOriginal){
-   document.getElementById('savingValue').textContent=
-    'Tidak ada penghematan';
-
-   document.getElementById('compressMessage').textContent=
-    'File asli dipertahankan karena hasil percobaan tidak lebih kecil. Coba turunkan kualitas atau pilih dimensi lebih kecil.';
+   document.getElementById('savingValue').textContent='Tidak ada penghematan';
+   document.getElementById('compressMessage').textContent='File asli dipertahankan karena hasil percobaan tidak lebih kecil. Coba turunkan kualitas atau pilih dimensi lebih kecil.';
   }else{
-   document.getElementById('savingValue').textContent=
-    percentage.toFixed(1)+'% lebih kecil';
-
+   document.getElementById('savingValue').textContent=percentage.toFixed(1)+'% lebih kecil';
    if(targetBytes>0&&resultSize>targetBytes){
-    document.getElementById('compressMessage').textContent=
-     'Ukuran sudah diperkecil, tetapi target belum tercapai. Coba kompres ulang dengan kualitas atau dimensi lebih rendah.';
+    document.getElementById('compressMessage').textContent='Ukuran sudah diperkecil, tetapi target belum tercapai. Coba kompres ulang dengan kualitas atau dimensi lebih rendah.';
    }else{
-    document.getElementById('compressMessage').textContent=
-     'Berhasil! Hasil kompres lebih kecil daripada file asli.';
+    document.getElementById('compressMessage').textContent='Berhasil! Hasil kompres lebih kecil daripada file asli.';
    }
   }
-
   compressStats.style.display='block';
   downloadCompressed.disabled=false;
   retryCompress.disabled=false;
-
  }catch(error){
   console.error(error);
   alert('Kompres gagal: '+(error.message||'Terjadi kesalahan.'));
@@ -1284,24 +1017,18 @@ async function performCompression(){
   retryCompress.disabled=!originalCompressFile;
  }
 }
-
 function downloadCompressedImage(){
  if(!compressedBlob||!compressedURL)return;
-
  let extension='jpg';
-
  if(compressedBlob.type==='image/png')extension='png';
  if(compressedBlob.type==='image/webp')extension='webp';
-
  if(compressedBlob===originalCompressFile){
   const originalExtension=originalCompressFile.name.split('.').pop();
   extension=originalExtension||extension;
  }
-
  const link=document.createElement('a');
  link.href=compressedURL;
  link.download=originalCompressName+'-compressed.'+extension;
-
  document.body.appendChild(link);
  link.click();
  link.remove();
